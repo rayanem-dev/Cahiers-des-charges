@@ -1,0 +1,9 @@
+{
+  "name": "cahiers-des-charges",
+  "private": true,
+  "description": "Suivi CDC (commanditaire) et Prépa Offre (soumissionnaire) : applications web sans dépendance.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "e2e": "node tests/e2e.js http://localhost:8765 . fr"
+  }
+}

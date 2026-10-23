@@ -99,8 +99,9 @@ Un cahier publié dans A peut être importé comme AO dans B (même format de r�
 
 Ordre conseillé : A d'abord (rapide, valide le socle), puis B, qui est le produit nouveau.
 
-## 7. Questions ouvertes
-1. **Suivi CPM** : où est-il (dépôt, classeur) ? A en est une « copie vierge », donc ses colonnes, statuts et écrans actuels remplacent mes hypothèses du §4.
-2. Pays/règles des marchés visés (Algérie ? autre) : les pièces et noms (NIF, NIS, RC) dépendent de la réglementation.
-3. Noms commerciaux des deux produits.
-4. Langues : FR + AR comme Sijil ?
+## 7. Décisions prises
+- A est créé **vierge** (pas de reprise de Suivi CPM) et mélange nos colonnes avec celles de l'utilisateur : colonnes personnalisées dans Réglages et import CSV qui crée les colonnes inconnues.
+- Pays visé : **Algérie** (marchés publics : RC, NIF, NIS, CNAS, CASNOS, extrait de rôles, trois enveloppes, DA, TVA 19 %).
+- Langues : **français + arabe** (droite → gauche) ; vocabulaire arabe des marchés publics.
+- Noms de travail : *Suivi CDC* et *Prépa Offre* (propositions de noms dans la réponse du 23/10).
+- Réalisé dans la v1 : phases 0 à 3 du plan en version simple (voir `README.md`, « Pas encore fait »).
