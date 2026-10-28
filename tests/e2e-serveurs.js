@@ -18,6 +18,9 @@ const attendre = ms => new Promise(r => setTimeout(r, ms));
 async function parcours(nom, ouvrir, photo) {
   const erreurs = [];
   let p = await ouvrir(erreurs);
+  try { await parcoursInterne(nom, p, erreurs, photo); } catch (e) { await photo(p, 'ECHEC').catch(() => {}); console.error('URL au moment de l\'échec :', p.url(), '| erreurs console :', erreurs); throw e; }
+}
+async function parcoursInterne(nom, p, erreurs, photo) {
   const connecter = async (email, mdp, code) => {
     await p.fill('input[name=email]', email); await p.fill('input[name=mot_de_passe]', mdp);
     if (code) await p.fill('input[name=code]', code);

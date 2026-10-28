@@ -105,3 +105,4 @@ Ordre conseillé : A d'abord (rapide, valide le socle), puis B, qui est le produ
 - Langues : **français + arabe** (droite → gauche) ; vocabulaire arabe des marchés publics.
 - Noms de travail : *Suivi CDC* et *Prépa Offre* (propositions de noms dans la réponse du 23/10).
 - Réalisé dans la v1 : phases 0 à 3 du plan en version simple (voir `README.md`, « Pas encore fait »).
+- v1.1 : trois versions (navigateur, Apps Script, PHP / MySQL) avec comptes et rôles côté serveur, aide intégrée par profil, mode démonstration, kit commercial complet (français et arabe).

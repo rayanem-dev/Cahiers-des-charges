@@ -15,6 +15,20 @@ async function ouvrir(browser, app, cle) {
 const aller = async (p, h) => { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(200); };
 const photo = (p, nom) => p.screenshot({ path: `${sortie}/${lang}-${nom}.png`, fullPage: true });
 
+/** Le bouton « ? » ouvre l'aide au bon guide, avec ses captures ; le filtre par profil et la recherche fonctionnent. */
+async function verifierAide(p, guide, nom) {
+  await aller(p, '#/aide/' + guide); await p.waitForSelector(`details#guide-${guide}[open] .etape`);
+  await p.waitForFunction(() => [...document.querySelectorAll('details[open] .etape img')].every(i => i.complete && i.naturalWidth > 0), null, { timeout: 5000 });
+  assert.ok(await p.locator(`details#guide-${guide}[open] .etape img`).count() >= 1, 'captures affichées');
+  const total = await p.locator('details.guide').count();
+  await p.click('.puces button:nth-child(4)');                         // profil « Lecteur »
+  assert.ok(await p.locator('details.guide').count() < total, 'le profil filtre les guides');
+  await p.click('.puces button:nth-child(1)'); await p.fill('input[type=search]', 'zzzzzz'); assert.ok(await p.locator('text=/Aucun guide|لا يوجد دليل/').count(), 'recherche sans résultat');
+  await p.fill('input[type=search]', ''); await photo(p, nom + '-aide');
+  // le bouton « ? » de l'en-tête mène au guide de la page courante
+  await aller(p, nom === 'cdc' ? '#/saisie' : '#/offre'); assert.match(await p.getAttribute('.aide-btn', 'href'), /#\/aide\/(saisir|dossier)/);
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
   const tous = new Set();
@@ -43,6 +57,7 @@ const photo = (p, nom) => p.screenshot({ path: `${sortie}/${lang}-${nom}.png`, f
   assert.ok(await p.evaluate(() => window.__cdc.store.reglages().colonnes.some(c => c.nom === 'Mon chef de projet')), 'colonne personnalisée créée à l\'import');
   await aller(p, '#/cahiers'); assert.ok((await p.locator('th').allInnerTexts()).some(x => /chef de projet/i.test(x)), 'colonne personnalisée affichée');
   await aller(p, '#/reglages'); await photo(p, 'cdc-reglages'); await aller(p, '#/nouveautes');
+  await verifierAide(p, 'saisir', 'cdc');
   (await vus()).forEach(x => tous.add(x));
   assert.deepStrictEqual(erreurs, [], 'erreurs Suivi CDC');
   console.log('Suivi CDC : OK');
@@ -73,6 +88,7 @@ const photo = (p, nom) => p.screenshot({ path: `${sortie}/${lang}-${nom}.png`, f
   await p.click('button.primaire'); await p.waitForTimeout(300);
   assert.ok(await p.evaluate(() => window.__ao.store.liste('offres').some(o => o.objet === 'Marché e2e')), 'soumission créée');
   await aller(p, '#/reglages'); await photo(p, 'ao-reglages'); await aller(p, '#/nouveautes');
+  await verifierAide(p, 'dossier', 'ao');
   (await vus()).forEach(x => tous.add(x));
   assert.deepStrictEqual(erreurs, [], 'erreurs Prépa Offre');
   console.log('Prépa Offre : OK');

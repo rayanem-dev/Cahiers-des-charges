@@ -466,6 +466,7 @@ I18n.ajouter('ar', {
   "La visite est obligatoire : joindre l'attestation.": "الزيارة إلزامية: أرفقوا الشهادة.", "{n} ligne(s) sans désignation, quantité ou prix.": "{n} سطر (أسطر) دون تعيين أو كمية أو سعر.", "Le bordereau est vide.": "جدول الأسعار فارغ.", "Le total de l'offre est nul.": "مجموع العرض معدوم.",
   "Le montant en lettres ne correspond pas au total TTC calculé : {l}.": "المبلغ بالحروف لا يطابق المجموع بكل الرسوم المحسوب: {l}.", "Saisir le montant en lettres (total TTC).": "أدخلوا المبلغ بالحروف (المجموع بكل الرسوم).", "La fiche indique {a} DA HT, le bordereau donne {b} DA.": "تشير البطاقة إلى {a} دج دون رسم، بينما يعطي جدول الأسعار {b} دج.",
   /* — connexion, comptes, aide, démonstration (v1.1) — */
+  "© 2026 JawlaDev — Tous droits réservés": "© 2026 JawlaDev — جميع الحقوق محفوظة",
   "Mot de passe": "كلمة المرور", "Déconnexion": "تسجيل الخروج", "Aide": "المساعدة", "Démonstration": "تجريبي", "Non connecté": "غير متصل",
   "données fictives, enregistrées uniquement dans ce navigateur.": "بيانات وهمية، محفوظة في هذا المتصفح فقط.",
   "Adresse e-mail": "عنوان البريد الإلكتروني", "8 caractères au moins.": "8 أحرف على الأقل.", "Code d'installation": "رمز التثبيت",
@@ -1227,18 +1228,18 @@ I18n.ajouter('ar', {
     var versionUrl = cfg.versionUrl === undefined ? 'version.json' : cfg.versionUrl;
     var bdp = {
       nom: o.nom, version: o.version, versionLien: '#/nouveautes',
-      copyright: '© 2026 JawlaDev — Tous droits réservés',
+      copyright: COPYRIGHT,
       copyrightLien: { texte: 'JawlaDev', href: 'https://rayanem-dev.github.io/JawlaDev/' },
       liens: [{ label: 'Aide', href: '#/aide' }],
       actualiser: function () { store.synchroniser().catch(function () { /* visible dans l'en-tête */ }).then(function () { rendre(); }); },
       langues: [['fr', 'Français'], ['ar', 'العربية']], langue: 'fr', rtl: ['ar'],
-      surLangue: function (code) { root.I18n.langue(code); if (root.BoutonInstaller) root.BoutonInstaller.maj({ langue: code }); rendre(); },
+      surLangue: function (code) { root.I18n.langue(code); root.BasDePage.maj({ copyright: t(COPYRIGHT) }); if (root.BoutonInstaller) root.BoutonInstaller.maj({ langue: code }); rendre(); },
       cle: o.cle, t: t
     };
     if (versionUrl) bdp.comparer = { urlSite: versionUrl };     // modes local et PHP ; Apps Script : page et serveur sont déployés ensemble
     root.BasDePage.monter(bdp);
     root.I18n.langue(document.documentElement.lang === 'ar' ? 'ar' : 'fr');
-    root.BasDePage.maj({ t: t });                                // libellés du pied de page dans la langue lue au démarrage
+    root.BasDePage.maj({ t: t, copyright: t(COPYRIGHT) });       // libellés du pied de page dans la langue lue au démarrage
 
     store.surChangement(majSync);
     window.addEventListener('hashchange', rendre);
@@ -1251,6 +1252,7 @@ I18n.ajouter('ar', {
     } else lancer();
   }
 
+  var COPYRIGHT = '© 2026 JawlaDev — Tous droits réservés';   // « JawlaDev » reste le lien vers le portfolio, dans toutes les langues
   var NOMS_ROLES = { admin: 'Administrateur', editeur: 'Éditeur', lecteur: 'Lecteur' };
 
   /** Page « Nouveautés » commune. liste : [[version, [lignes]]] */

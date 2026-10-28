@@ -92,18 +92,18 @@
     var versionUrl = cfg.versionUrl === undefined ? 'version.json' : cfg.versionUrl;
     var bdp = {
       nom: o.nom, version: o.version, versionLien: '#/nouveautes',
-      copyright: '© 2026 JawlaDev — Tous droits réservés',
+      copyright: COPYRIGHT,
       copyrightLien: { texte: 'JawlaDev', href: 'https://rayanem-dev.github.io/JawlaDev/' },
       liens: [{ label: 'Aide', href: '#/aide' }],
       actualiser: function () { store.synchroniser().catch(function () { /* visible dans l'en-tête */ }).then(function () { rendre(); }); },
       langues: [['fr', 'Français'], ['ar', 'العربية']], langue: 'fr', rtl: ['ar'],
-      surLangue: function (code) { root.I18n.langue(code); if (root.BoutonInstaller) root.BoutonInstaller.maj({ langue: code }); rendre(); },
+      surLangue: function (code) { root.I18n.langue(code); root.BasDePage.maj({ copyright: t(COPYRIGHT) }); if (root.BoutonInstaller) root.BoutonInstaller.maj({ langue: code }); rendre(); },
       cle: o.cle, t: t
     };
     if (versionUrl) bdp.comparer = { urlSite: versionUrl };     // modes local et PHP ; Apps Script : page et serveur sont déployés ensemble
     root.BasDePage.monter(bdp);
     root.I18n.langue(document.documentElement.lang === 'ar' ? 'ar' : 'fr');
-    root.BasDePage.maj({ t: t });                                // libellés du pied de page dans la langue lue au démarrage
+    root.BasDePage.maj({ t: t, copyright: t(COPYRIGHT) });       // libellés du pied de page dans la langue lue au démarrage
 
     store.surChangement(majSync);
     window.addEventListener('hashchange', rendre);
@@ -116,6 +116,7 @@
     } else lancer();
   }
 
+  var COPYRIGHT = '© 2026 JawlaDev — Tous droits réservés';   // « JawlaDev » reste le lien vers le portfolio, dans toutes les langues
   var NOMS_ROLES = { admin: 'Administrateur', editeur: 'Éditeur', lecteur: 'Lecteur' };
 
   /** Page « Nouveautés » commune. liste : [[version, [lignes]]] */

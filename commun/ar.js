@@ -112,6 +112,7 @@ I18n.ajouter('ar', {
   "La visite est obligatoire : joindre l'attestation.": "الزيارة إلزامية: أرفقوا الشهادة.", "{n} ligne(s) sans désignation, quantité ou prix.": "{n} سطر (أسطر) دون تعيين أو كمية أو سعر.", "Le bordereau est vide.": "جدول الأسعار فارغ.", "Le total de l'offre est nul.": "مجموع العرض معدوم.",
   "Le montant en lettres ne correspond pas au total TTC calculé : {l}.": "المبلغ بالحروف لا يطابق المجموع بكل الرسوم المحسوب: {l}.", "Saisir le montant en lettres (total TTC).": "أدخلوا المبلغ بالحروف (المجموع بكل الرسوم).", "La fiche indique {a} DA HT, le bordereau donne {b} DA.": "تشير البطاقة إلى {a} دج دون رسم، بينما يعطي جدول الأسعار {b} دج.",
   /* — connexion, comptes, aide, démonstration (v1.1) — */
+  "© 2026 JawlaDev — Tous droits réservés": "© 2026 JawlaDev — جميع الحقوق محفوظة",
   "Mot de passe": "كلمة المرور", "Déconnexion": "تسجيل الخروج", "Aide": "المساعدة", "Démonstration": "تجريبي", "Non connecté": "غير متصل",
   "données fictives, enregistrées uniquement dans ce navigateur.": "بيانات وهمية، محفوظة في هذا المتصفح فقط.",
   "Adresse e-mail": "عنوان البريد الإلكتروني", "8 caractères au moins.": "8 أحرف على الأقل.", "Code d'installation": "رمز التثبيت",

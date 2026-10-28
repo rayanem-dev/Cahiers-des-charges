@@ -6,32 +6,15 @@
  *   (sans option)  captures du mode navigateur (serveur statique lancé ici même) ;
  *   --php          ajoute « connexion » et « comptes », prises sur la version PHP + MySQL (base de test, voir tests/php.test.js).
  * Prérequis : Chromium (Playwright). */
-const { chromium } = require(require('child_process').execSync('npm root -g').toString().trim() + '/playwright');
+const { chromium, racine, attendre, serveurStatique, lancerNavigateurs, surligner } = require('./kit/commun.js');
 const fs = require('node:fs');
-const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 
-const racine = path.join(__dirname, '..');
 const avecPhp = process.argv.includes('--php');
 const LARGEUR = 1100, HAUTEUR = 700;
-const attendre = ms => new Promise(r => setTimeout(r, ms));
 
-/** Serveur statique minimal (évite de dépendre d'un outil externe). */
-function serveurStatique() {
-  const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg' };
-  const srv = http.createServer((req, res) => {
-    const f = path.join(racine, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
-    if (!f.startsWith(racine) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
-    res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
-  });
-  return new Promise(ok => srv.listen(0, '127.0.0.1', () => ok({ srv, port: srv.address().port })));
-}
-
-async function surligner(p, selecteurs) {
-  await p.evaluate(sels => { sels.forEach(s => { const e = document.querySelector(s); if (e) { e.style.outline = '3px solid #e8590c'; e.style.outlineOffset = '3px'; e.style.borderRadius = e.style.borderRadius || '8px'; } }); }, [].concat(selecteurs || []));
-}
 async function prise(p, dossier, nom, o = {}) {
   await p.setViewportSize({ width: LARGEUR, height: o.hauteur || HAUTEUR });
   await p.evaluate(h => { location.hash = h; }, o.hash); await attendre(250);
@@ -83,10 +66,7 @@ async function contexte(browser, port, app, langue, cle) {
 
 (async () => {
   const { srv, port } = await serveurStatique();
-  // Le format des champs date suit la langue du système : on la fixe pour chaque navigateur (JJ/MM/AAAA en français).
-  const lancer = langue => chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--lang=' + (langue === 'ar' ? 'ar' : 'fr-FR')],
-    env: Object.assign({}, process.env, langue === 'ar' ? { LANGUAGE: 'ar', LC_ALL: 'ar_DZ.UTF-8', LANG: 'ar_DZ.UTF-8' } : { LANGUAGE: 'fr', LC_ALL: 'fr_FR.UTF-8', LANG: 'fr_FR.UTF-8' }) });
-  const navigateurs = { fr: await lancer('fr'), ar: await lancer('ar') }, browser = navigateurs.fr;
+  const navigateurs = await lancerNavigateurs();
   try {
     for (const [app, sc] of Object.entries(SCENARIOS)) {
       for (const langue of ['fr', 'ar']) {

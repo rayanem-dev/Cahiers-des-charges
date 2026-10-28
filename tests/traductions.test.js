@@ -16,7 +16,7 @@ test('traduction arabe complète', () => {
   ['suivi-cdc/app.js', 'prepa-offre/app.js', 'commun/shell.js', 'commun/ui.js', 'commun/aide.js'].forEach(f => litteraux(lire(f), /\bt\('((?:[^'\\]|\\.)*)'/g).forEach(x => textes.add(x)));
   litteraux(lire('appscript/Code.gs'), /echec_\('((?:[^'\\]|\\.)*)'/g).forEach(x => textes.add(x));
   litteraux(lire('php/core/api.php'), /echec\('((?:[^'\\]|\\.)*)'/g).forEach(x => textes.add(x.replace(/\\'/g, "'")));
-  ['Administrateur', 'Éditeur', 'Lecteur', 'Aide'].forEach(x => textes.add(x));
+  ['Administrateur', 'Éditeur', 'Lecteur', 'Aide', '© 2026 JawlaDev — Tous droits réservés'].forEach(x => textes.add(x));
   litteraux(lire('commun/moteur.js'), /\bmsg\('((?:[^'\\]|\\.)*)'/g).forEach(x => textes.add(x));
   M.MODELE.forEach(m => textes.add(m.libelle)); M.FAMILLES.forEach(x => textes.add(x));
   M.STATUTS_CDC.concat(M.STATUTS_OFFRE, M.TYPES_MARCHE).forEach(x => textes.add(x.nom));

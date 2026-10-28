@@ -1,17 +1,21 @@
-# Brancher Google Sheets (facultatif)
+# Apps Script : deux usages, un seul `Code.gs`
 
-Sans serveur, chaque application fonctionne dans le navigateur (mode démo / hors ligne). Pour partager les données entre plusieurs personnes et les retrouver dans Google Sheets :
+Les projets prêts à copier sont fabriqués par `npm run build` dans `dist/appscript/<application>/` (avec un `LISEZMOI.txt` pas à pas).
 
-1. Créer un classeur Google Sheets (un par client / par société).
-2. **Extensions → Apps Script**, coller le contenu de `Code.gs`.
-3. **Paramètres du projet → Propriétés du script** : ajouter `API_KEY` = une longue phrase secrète (jamais dans le code ni dans le dépôt).
-4. **Déployer → Nouveau déploiement → Application web** : exécuter en tant que *moi*, accès *tout le monde*. Copier l'adresse `…/exec`.
-5. Dans l'application : **Réglages → Serveur et synchronisation** : coller l'adresse et la clé, puis « Enregistrer et synchroniser ». Les données du navigateur sont poussées si le classeur est vide.
-6. Après chaque modification de `Code.gs` : **Nouveau déploiement**, puis vérifier la carte « Version » des Réglages (✓ Tout est à jour).
+## 1. Application complète servie par Apps Script (recommandé)
+La page (`Index.html`, `Style.html`, `Scripts.html`) et le serveur (`Code.gs`) sont dans le même projet, lié à un classeur Google Sheets.
+- **Comptes** : e-mail + mot de passe, rôles **administrateur / éditeur / lecteur** vérifiés **côté serveur** (un lecteur qui tente d'écrire reçoit « Accès en lecture seule »).
+- **Installation** : propriété de script `INSTALL_CODE` (phrase secrète, usage unique) ; le premier visiteur qui la connaît crée le compte administrateur, qui crée ensuite les autres comptes dans Réglages.
+- Session : jeton de 6 h (cache Apps Script) ; 5 mots de passe erronés = compte bloqué 10 minutes.
+- Déploiement : Application web, exécutée « en tant que moi », accès « tout le monde » (l'accès réel est celui des comptes ci-dessus).
 
-Les deux applications peuvent partager le même classeur : les feuilles sont `cahiers`, `offres` et `reglages` (la ligne `config` de chacune).
+## 2. Serveur de données seul, avec clé d'accès
+Pour une page hébergée ailleurs (GitHub Pages, par exemple) : propriété `API_KEY` ; dans l'application, **Réglages → Serveur et synchronisation** : adresse `…/exec` + clé. La clé donne tous les droits : à réserver à un usage personnel.
 
-## Limites connues (v1)
-- Une seule clé d'accès partagée par classeur : pas de comptes individuels ni de rôles. Les rôles (administrateur, éditeur, lecteur) et le compte suprême (brique `comptespreme` de `lib`) sont l'étape suivante.
+## Données
+Une feuille par table (`cahiers`, `offres`, `reglages`) et une feuille `utilisateurs`. Les champs simples sont de vraies colonnes (exportables en Excel) ; les listes et objets sont en JSON dans des colonnes `nom:json`. Ne modifiez pas la feuille `utilisateurs` à la main.
+
+## Limites
+- Les mots de passe sont conservés en SHA-256 salé et répété (Apps Script n'offre ni bcrypt ni PBKDF2) : pour un usage sensible, préférer la version PHP / MySQL.
 - Dernière écriture gagnante : deux personnes qui modifient la même fiche en même temps, la dernière enregistrée l'emporte.
-- La clé est mémorisée dans le navigateur de chaque utilisateur.
+- La page est servie dans un cadre Apps Script : pas d'installation en application (PWA) ; les captures d'aide ne s'affichent que si `--aide-images-url` est donné à `npm run build`.
