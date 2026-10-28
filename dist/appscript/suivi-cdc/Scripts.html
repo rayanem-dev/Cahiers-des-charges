@@ -1628,18 +1628,18 @@ I18n.ajouter('ar', {
   function chargerDemo() {
     var auj = M.aujourdhui(), d = function (n) { return M.ajouterJours(auj, n); };
     var base = [
-      ['Construction d\'un groupe scolaire de 12 classes', 'APC de Tizi Ouzou', 'travaux', 'Samira B.', 'attribue', -75, -60, -30, -28, -20, 18500000, 6, 17900000, 'ETB Djurdjura'],
-      ['Fourniture de matériel informatique', 'Université de Constantine 1', 'fournitures', 'Karim H.', 'offres', -40, -28, -5, -4, null, 4200000, 5],
-      ['Étude de réhabilitation du réseau d\'AEP', 'DRE de Sétif', 'etudes', 'Samira B.', 'analyse', -55, -45, -12, -11, null, 2600000, 3],
-      ['Nettoyage et gardiennage des locaux', 'Direction de la santé de Béjaïa', 'services', 'Karim H.', 'publie', -20, -10, 5, 6, null, 3100000],
-      ['Aménagement de la voirie urbaine - lot 2', 'APC de Blida', 'travaux', 'Samira B.', 'publie', -26, -14, -3, -2, null, 22400000],
-      ['Acquisition de véhicules utilitaires', 'Wilaya d\'Oran', 'fournitures', 'Nadia M.', 'validation', -6, null, null, null, null, 9800000],
-      ['Maintenance des ascenseurs', 'CHU de Annaba', 'services', 'Nadia M.', 'infructueux', -90, -80, -50, -49, null, 1500000, 0],
-      ['Étude de faisabilité d\'une zone d\'activités', 'Agence foncière de Batna', 'etudes', 'Karim H.', 'redaction', -3, null, null, null, null, 5400000],
-      ['Réalisation d\'un réseau d\'assainissement', 'APC de Tlemcen', 'travaux', 'Nadia M.', 'questions', -22, -12, 9, 10, null, 31000000],
-      ['Fourniture de mobilier scolaire', 'Direction de l\'éducation de Médéa', 'fournitures', 'Samira B.', 'brouillon', -1, null, null, null, null, 2300000],
-      ['Gestion de la restauration universitaire', 'ONOU - résidence de Skikda', 'services', 'Karim H.', 'attribue', -120, -110, -80, -79, -70, 7600000, 4, 7100000, 'Sté El Ikram'],
-      ['Rénovation de la salle de conférences', 'APC d\'Alger-Centre', 'travaux', 'Nadia M.', 'annule', -45, -35, null, null, null, 6400000]
+      ['Construction d\'un groupe scolaire de 12 classes', 'APC de Tizi Ouzou', 'travaux', 'Samira Benali', 'attribue', -75, -60, -30, -28, -20, 18500000, 6, 17900000, 'ETB Djurdjura'],
+      ['Fourniture de matériel informatique', 'Université de Constantine 1', 'fournitures', 'Karim Haddad', 'offres', -40, -28, -5, -4, null, 4200000, 5],
+      ['Étude de réhabilitation du réseau d\'AEP', 'DRE de Sétif', 'etudes', 'Samira Benali', 'analyse', -55, -45, -12, -11, null, 2600000, 3],
+      ['Nettoyage et gardiennage des locaux', 'Direction de la santé de Béjaïa', 'services', 'Karim Haddad', 'publie', -20, -10, 5, 6, null, 3100000],
+      ['Aménagement de la voirie urbaine - lot 2', 'APC de Blida', 'travaux', 'Samira Benali', 'publie', -26, -14, -3, -2, null, 22400000],
+      ['Acquisition de véhicules utilitaires', 'Wilaya d\'Oran', 'fournitures', 'Nadia Messaoudi', 'validation', -6, null, null, null, null, 9800000],
+      ['Maintenance des ascenseurs', 'CHU de Annaba', 'services', 'Nadia Messaoudi', 'infructueux', -90, -80, -50, -49, null, 1500000, 0],
+      ['Étude de faisabilité d\'une zone d\'activités', 'Agence foncière de Batna', 'etudes', 'Karim Haddad', 'redaction', -3, null, null, null, null, 5400000],
+      ['Réalisation d\'un réseau d\'assainissement', 'APC de Tlemcen', 'travaux', 'Nadia Messaoudi', 'questions', -22, -12, 9, 10, null, 31000000],
+      ['Fourniture de mobilier scolaire', 'Direction de l\'éducation de Médéa', 'fournitures', 'Samira Benali', 'brouillon', -1, null, null, null, null, 2300000],
+      ['Gestion de la restauration universitaire', 'ONOU - résidence de Skikda', 'services', 'Karim Haddad', 'attribue', -120, -110, -80, -79, -70, 7600000, 4, 7100000, 'Sté El Ikram'],
+      ['Rénovation de la salle de conférences', 'APC d\'Alger-Centre', 'travaux', 'Nadia Messaoudi', 'annule', -45, -35, null, null, null, 6400000]
     ];
     var lignes = base.map(function (b, i) {
       var r = { id: 'demo' + i, ref: 'CDC/' + new Date().getFullYear() + '/' + ('00' + (i + 1)).slice(-3), intitule: b[0], client: b[1], type: b[2], responsable: b[3], statut: b[4], dateCreation: d(b[5]), datePublication: b[6] === null ? '' : d(b[6]),
