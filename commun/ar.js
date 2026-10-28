@@ -110,5 +110,30 @@ I18n.ajouter('ar', {
   "Expire le {v}, avant la date limite de dépôt ({d}).": "تنتهي صلاحيتها في {v}، قبل الأجل الأقصى للإيداع ({d}).", "Expirée depuis le {v}.": "منتهية الصلاحية منذ {v}.", "Émise le {e} : a plus de {n} mois à la date de dépôt.": "صادرة في {e}: يتجاوز عمرها {n} أشهر عند تاريخ الإيداع.",
   "Renseigner la date limite de dépôt.": "أدخلوا الأجل الأقصى للإيداع.", "La date limite est dépassée de {n} jour(s).": "تم تجاوز الأجل الأقصى بـ {n} يوم.", "Une caution est exigée : la cocher dans la liste ou obtenir l'original.": "الكفالة مطلوبة: ضعوا علامة عليها في القائمة أو احصلوا على الأصل.",
   "La visite est obligatoire : joindre l'attestation.": "الزيارة إلزامية: أرفقوا الشهادة.", "{n} ligne(s) sans désignation, quantité ou prix.": "{n} سطر (أسطر) دون تعيين أو كمية أو سعر.", "Le bordereau est vide.": "جدول الأسعار فارغ.", "Le total de l'offre est nul.": "مجموع العرض معدوم.",
-  "Le montant en lettres ne correspond pas au total TTC calculé : {l}.": "المبلغ بالحروف لا يطابق المجموع بكل الرسوم المحسوب: {l}.", "Saisir le montant en lettres (total TTC).": "أدخلوا المبلغ بالحروف (المجموع بكل الرسوم).", "La fiche indique {a} DA HT, le bordereau donne {b} DA.": "تشير البطاقة إلى {a} دج دون رسم، بينما يعطي جدول الأسعار {b} دج."
+  "Le montant en lettres ne correspond pas au total TTC calculé : {l}.": "المبلغ بالحروف لا يطابق المجموع بكل الرسوم المحسوب: {l}.", "Saisir le montant en lettres (total TTC).": "أدخلوا المبلغ بالحروف (المجموع بكل الرسوم).", "La fiche indique {a} DA HT, le bordereau donne {b} DA.": "تشير البطاقة إلى {a} دج دون رسم، بينما يعطي جدول الأسعار {b} دج.",
+  /* — connexion, comptes, aide, démonstration (v1.1) — */
+  "Mot de passe": "كلمة المرور", "Déconnexion": "تسجيل الخروج", "Aide": "المساعدة", "Démonstration": "تجريبي", "Non connecté": "غير متصل",
+  "données fictives, enregistrées uniquement dans ce navigateur.": "بيانات وهمية، محفوظة في هذا المتصفح فقط.",
+  "Adresse e-mail": "عنوان البريد الإلكتروني", "8 caractères au moins.": "8 أحرف على الأقل.", "Code d'installation": "رمز التثبيت",
+  "Défini par le propriétaire du serveur (code_installation / INSTALL_CODE).": "يحدّده مالك الخادم (code_installation / INSTALL_CODE).",
+  "Créer le compte administrateur": "إنشاء حساب المسؤول", "Se connecter": "تسجيل الدخول", "Installation": "التثبيت", "Connexion": "الدخول",
+  "Aucun compte n'existe encore : créez le compte administrateur.": "لا يوجد أي حساب بعد: أنشئوا حساب المسؤول.",
+  "Cette application est servie par Apps Script : les données sont dans votre classeur Google Sheets.": "هذا التطبيق مقدَّم عبر Apps Script: البيانات في جدول Google Sheets الخاص بكم.",
+  "Cette application est servie par PHP : les données sont dans la base MySQL du serveur.": "هذا التطبيق مقدَّم عبر PHP: البيانات في قاعدة MySQL على الخادم.",
+  "Mot de passe actuel": "كلمة المرور الحالية", "Nouveau mot de passe": "كلمة المرور الجديدة", "Changer mon mot de passe": "تغيير كلمة مروري", "Mot de passe modifié.": "تم تغيير كلمة المرور.",
+  "Comptes et rôles": "الحسابات والأدوار", "Administrateur : tout. Éditeur : saisit et modifie les données. Lecteur : consulte seulement.": "المسؤول: كل شيء. المحرّر: يُدخل البيانات ويعدّلها. القارئ: يطّلع فقط.",
+  "Nom": "الاسم", "Rôle": "الدور", "Dernière connexion": "آخر دخول", "Nouveau mot de passe pour {e}": "كلمة مرور جديدة لـ {e}", "Supprimer le compte {e} ?": "حذف الحساب {e}؟",
+  "Mot de passe provisoire": "كلمة مرور مؤقتة", "Compte créé.": "تم إنشاء الحساب.", "Créer le compte": "إنشاء الحساب", "Administrateur": "مسؤول", "Éditeur": "محرّر", "Lecteur": "قارئ",
+  "Aucun guide ne correspond.": "لا يوجد دليل مطابق.", "Questions fréquentes": "الأسئلة الشائعة", "Tous": "الكل", "Rechercher dans l'aide…": "بحث في المساعدة…", "Besoin d'aide ?": "هل تحتاجون إلى مساعدة؟",
+  "Version Apps Script (comptes et rôles) et version PHP / MySQL.": "نسخة Apps Script (حسابات وأدوار) ونسخة PHP / MySQL.", "Aide intégrée par profil, avec captures, en français et en arabe.": "مساعدة مدمجة حسب الصفة، مع لقطات شاشة، بالفرنسية والعربية.",
+  "Mode démonstration : ajoutez ?demo=1 à l'adresse.": "الوضع التجريبي: أضيفوا ?demo=1 إلى العنوان.",
+
+  /* — messages des serveurs — */
+  "API_KEY non définie dans les propriétés de script.": "لم يُحدَّد API_KEY في خصائص السكريبت.", "Clé d'accès refusée.": "مفتاح الوصول مرفوض.", "Connexion nécessaire.": "تسجيل الدخول ضروري.", "Réservé à l'administrateur.": "مخصّص للمسؤول.",
+  "Accès en lecture seule : modification refusée.": "وصول للقراءة فقط: التعديل مرفوض.", "Trop d'essais : réessayez dans quelques minutes.": "محاولات كثيرة: أعيدوا المحاولة بعد دقائق.", "E-mail ou mot de passe incorrect.": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "L'application est déjà installée.": "التطبيق مثبَّت من قبل.", "INSTALL_CODE non défini dans les propriétés de script.": "لم يُحدَّد INSTALL_CODE في خصائص السكريبت.", "Code d'installation incorrect.": "رمز التثبيت غير صحيح.",
+  "Adresse e-mail invalide.": "عنوان البريد الإلكتروني غير صالح.", "Mot de passe : 8 caractères au moins.": "كلمة المرور: 8 أحرف على الأقل.", "Rôle inconnu.": "دور غير معروف.", "Il doit rester au moins un administrateur.": "يجب أن يبقى مسؤول واحد على الأقل.",
+  "Vous ne pouvez pas supprimer votre propre compte.": "لا يمكنكم حذف حسابكم الخاص.", "Mot de passe actuel incorrect.": "كلمة المرور الحالية غير صحيحة.", "Méthode non autorisée.": "طريقة غير مسموح بها.", "Requête refusée.": "الطلب مرفوض.",
+  "Requête illisible.": "طلب غير مقروء.", "Erreur du serveur.": "خطأ في الخادم.", "code_installation non défini dans config.php.": "لم يُحدَّد code_installation في config.php.", "Ligne sans identifiant valide.": "سطر دون معرّف صالح.", "Lignes invalides.": "أسطر غير صالحة.",
+  "Apps Script indisponible": "Apps Script غير متاح", "Réseau indisponible": "الشبكة غير متاحة", "Fichier non reconnu": "ملف غير معروف"
 });

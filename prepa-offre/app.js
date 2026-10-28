@@ -2,11 +2,12 @@
 (function () {
   'use strict';
   var h = UI.h, t = I18n.t, M = Moteur;
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var NOM = 'Prépa Offre';                       // nom de travail : une seule ligne à changer
-  var store = Store.creer({ prefix: 'ao', tables: ['offres', 'reglages'] });
+  var DEMO = /[?&]demo=1/.test(location.search);   // ?demo=1 : démonstration isolée (données fictives, jamais mélangées aux vraies)
+  var store = Store.creer({ prefix: DEMO ? 'ao-demo' : 'ao', tables: ['offres', 'reglages'], config: DEMO ? { mode: 'local' } : window.APP_CONFIG });
 
-  var NOUVEAUTES = [['1.0.0', ['Première version : fiches de soumission, contrôle « sans faute » du dossier, bordereau de prix avec montant en lettres.', 'Tableau de suivi : échéances, taux de réussite, motifs de rejet, délai de recours.', 'Lecture d\'un PDF pour relever les dates de validité (à vérifier avant enregistrement).', 'Français et arabe, thème clair et sombre.']]];
+  var NOUVEAUTES = [['1.1.0', ['Version Apps Script (comptes et rôles) et version PHP / MySQL.', 'Aide intégrée par profil, avec captures, en français et en arabe.', 'Mode démonstration : ajoutez ?demo=1 à l\'adresse.']], ['1.0.0', ['Première version : fiches de soumission, contrôle « sans faute » du dossier, bordereau de prix avec montant en lettres.', 'Tableau de suivi : échéances, taux de réussite, motifs de rejet, délai de recours.', 'Lecture d\'un PDF pour relever les dates de validité (à vérifier avant enregistrement).', 'Français et arabe, thème clair et sombre.']]];
 
   var TON = { repere: 'gris', preparation: 'bleu', controle: 'ambre', pret: 'vert', depose: 'bleu', evaluation: 'ambre', gagne: 'vert', perdu: 'rouge', rejete: 'rouge', sanssuite: 'gris', nogo: 'gris' };
   var SUIVANT = { repere: 'preparation', preparation: 'controle', controle: 'pret', pret: 'depose', depose: 'evaluation' };
@@ -54,10 +55,10 @@
   /* ───────── Tableau de bord ───────── */
   function pageTableau(ctx) {
     var lignes = offres(), s = M.statsOffres(lignes);
-    ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, t('Tableau de bord')), h('a', { class: 'btn primaire', href: '#/offre' }, '+ ' + t('Nouvelle soumission'))));
+    ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, t('Tableau de bord')), h('a', { class: 'btn primaire ecriture', href: '#/offre' }, '+ ' + t('Nouvelle soumission'))));
     if (!lignes.length) {
-      ctx.el.appendChild(h('div', { class: 'carte vide' }, h('p', null, t('Aucune soumission pour le moment.')), h('a', { class: 'btn primaire', href: '#/offre' }, t('Créer la première soumission')), ' ',
-        h('button', { class: 'btn', onclick: function () { chargerDemo(); ctx.rendre(); } }, t('Charger des données de démonstration'))));
+      ctx.el.appendChild(h('div', { class: 'carte vide' }, h('p', null, t('Aucune soumission pour le moment.')), h('a', { class: 'btn primaire ecriture', href: '#/offre' }, t('Créer la première soumission')), ' ',
+        h('button', { class: 'btn admin', onclick: function () { chargerDemo(); ctx.rendre(); } }, t('Charger des données de démonstration'))));
       return;
     }
     ctx.el.appendChild(h('div', { class: 'grille g4', style: 'margin-bottom:16px' },
@@ -118,7 +119,7 @@
         UI.telecharger('soumissions-' + M.aujourdhui() + '.csv', UI.csv([{ label: t('Référence'), cle: 'ref' }, { label: t('Objet'), cle: 'objet' }, { label: t('Maître d\'ouvrage'), cle: 'maitre' }, { label: t('Type'), val: function (o) { return nomType(o.type); } },
           { label: t('Date limite'), cle: 'dateLimite' }, { label: t('Statut'), val: function (o) { return nomStatut(o.statut); } }, { label: t('Montant HT'), cle: 'montantHT' }, { label: t('Date de dépôt'), cle: 'dateDepose' },
           { label: t('Rang'), cle: 'rang' }, { label: t('Motif'), cle: 'motifRejet' }, { label: t('Prochaine action'), cle: 'prochaineAction' }], filtrees()), 'text/csv');
-      } }, t('Exporter (CSV)')), h('a', { class: 'btn primaire', href: '#/offre' }, '+ ' + t('Nouvelle soumission'))));
+      } }, t('Exporter (CSV)')), h('a', { class: 'btn primaire ecriture', href: '#/offre' }, '+ ' + t('Nouvelle soumission'))));
     ctx.el.appendChild(h('div', { class: 'outils' },
       h('input', { type: 'search', placeholder: t('Rechercher…'), 'aria-label': t('Rechercher'), oninput: function (e) { f.q = e.target.value; dessiner(); } }),
       h('select', { 'aria-label': t('Statut'), onchange: function (e) { f.statut = e.target.value; dessiner(); } }, h('option', { value: '' }, t('Tous les statuts')), M.STATUTS_OFFRE.map(function (s) { return h('option', { value: s.id }, t(s.nom)); })),
@@ -137,7 +138,7 @@
       var c = nouveau ? null : ctrl(o);
       entete.appendChild(h('div', { class: 'titre-page' }, h('h1', null, nouveau ? t('Nouvelle soumission') : o.ref + ' — ' + o.objet),
         nouveau ? null : badgeStatut(o.statut), nouveau ? null : h('span', null, badgeEcheance(o)),
-        !nouveau && SUIVANT[o.statut] ? h('button', { class: 'btn', onclick: function () { var r = changerStatut(o, SUIVANT[o.statut]); if (r) { o = r; UI.toast(t('Passé à : {s}', { s: nomStatut(o.statut) })); dessiner(); } } }, t('Étape suivante') + ' → ' + nomStatut(SUIVANT[o.statut])) : null,
+        !nouveau && SUIVANT[o.statut] ? h('button', { class: 'btn ecriture', onclick: function () { var r = changerStatut(o, SUIVANT[o.statut]); if (r) { o = r; UI.toast(t('Passé à : {s}', { s: nomStatut(o.statut) })); dessiner(); } } }, t('Étape suivante') + ' → ' + nomStatut(SUIVANT[o.statut])) : null,
         h('a', { class: 'btn', href: '#/offres' }, t('Retour'))));
       if (c && ouverte(o)) entete.appendChild(h('div', { class: 'carte score' }, rond(c.score),
         h('div', null, h('b', null, c.pret ? t('Aucun point bloquant : le dossier peut être déposé.') : t('{n} point(s) bloquant(s) à lever avant le dépôt.', { n: c.bloquants.length })),
@@ -152,6 +153,7 @@
       })));
       var zone = h('div'); corps.appendChild(zone);
       ({ infos: ongletInfos, dossier: ongletDossier, prix: ongletPrix, suivi: ongletSuivi })[onglet](zone);
+      if (!store.peutEcrire('offres')) Array.prototype.forEach.call(zone.querySelectorAll('input,select,textarea,button'), function (x) { x.disabled = true; });
     }
 
     /* — Informations — */
@@ -177,8 +179,8 @@
         if (nouveau) ctx.aller('/offre', r.id); else { o = r; dessiner(); }
       }
       zone.appendChild(h('div', { class: 'carte' }, form, h('div', { class: 'outils', style: 'margin-top:14px' },
-        h('button', { class: 'btn primaire', type: 'button', onclick: enregistrer }, t('Enregistrer')),
-        nouveau ? h('a', { class: 'btn', href: '#/offres' }, t('Annuler')) : h('button', { class: 'btn danger', type: 'button', onclick: function () { UI.confirmer(t('Supprimer définitivement cette soumission ?'), function () { store.supprimer('offres', o.id); ctx.aller('/offres'); }, t('Supprimer')); } }, t('Supprimer')))));
+        h('button', { class: 'btn primaire ecriture', type: 'button', onclick: enregistrer }, t('Enregistrer')),
+        nouveau ? h('a', { class: 'btn', href: '#/offres' }, t('Annuler')) : h('button', { class: 'btn danger ecriture', type: 'button', onclick: function () { UI.confirmer(t('Supprimer définitivement cette soumission ?'), function () { store.supprimer('offres', o.id); ctx.aller('/offres'); }, t('Supprimer')); } }, t('Supprimer')))));
     }
 
     /* — Dossier : check-list et contrôle — */
@@ -332,6 +334,7 @@
         if (val.value) p.validite = val.value === 'date' ? 'date' : Number(val.value);
         pieces.push(p); store.fixerReglages({ pieces: pieces }); lib.value = ''; dessinerPieces();
       } }, t('Ajouter')))));
+    if (store.integre()) ctx.el.appendChild(UI.blocComptes(store));
     ctx.el.appendChild(UI.blocConnexion(store, function () { ctx.rendre(); }));
     ctx.el.appendChild(UI.blocSauvegarde(store, 'prepa-offre', function () { ctx.rendre(); }));
     ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Données de démonstration')), h('div', { class: 'outils' },
@@ -369,10 +372,12 @@
   }
 
   /* ───────── Démarrage ───────── */
+  if (DEMO && store.vide()) chargerDemo();
   Shell.demarrer({
-    nom: NOM, version: VERSION, cle: 'ao', store: store, defaut: '/tableau',
-    menu: [['/tableau', 'Tableau de bord'], ['/offres', 'Soumissions'], ['/offre', 'Nouvelle soumission'], ['/reglages', 'Réglages']],
-    routes: { '/tableau': pageTableau, '/offres': pageListe, '/offre': pageOffre, '/reglages': pageReglages, '/nouveautes': Shell.pageNouveautes(NOM, NOUVEAUTES) }
+    nom: NOM, version: VERSION, cle: DEMO ? 'ao-demo' : 'ao', store: store, defaut: '/tableau', demo: DEMO,
+    menu: [['/tableau', 'Tableau de bord'], ['/offres', 'Soumissions'], ['/offre', 'Nouvelle soumission', 'ecriture'], ['/reglages', 'Réglages', 'admin']],
+    aide: { '/tableau': 'tableau', '/offres': 'creer', '/offre': 'dossier', '/reglages': 'pieces' },
+    routes: { '/tableau': pageTableau, '/offres': pageListe, '/offre': pageOffre, '/reglages': pageReglages, '/nouveautes': Shell.pageNouveautes(NOM, NOUVEAUTES), '/aide': Aide.route(window.AIDE_AO, store) }
   });
   window.__ao = { store: store, chargerDemo: chargerDemo };
 })();

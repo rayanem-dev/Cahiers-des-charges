@@ -1,0 +1,5 @@
+# Interdit l'accès web aux fichiers de configuration et au schéma (Apache).
+<FilesMatch "^(config\.php|config\.sample\.php|schema\.sql)$">
+  Require all denied
+</FilesMatch>
+Options -Indexes

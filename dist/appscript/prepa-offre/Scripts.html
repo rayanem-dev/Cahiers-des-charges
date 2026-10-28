@@ -1,0 +1,1877 @@
+<script>
+window.APP_CONFIG = { mode: 'gas', versionUrl: '', aideImages: "" };
+</script>
+<script>
+/*!
+ * basdepage — bibliothèque de pied de page (sans dépendance), extraite de Sijil.
+ *  • ligne « Nom · version X (nouveautés) ✓/⚠ », copyright, liens (Confidentialité…), « ↻ Actualiser » ;
+ *  • en bas à droite : sélecteur de langue (fr / ar / en…) et bascule thème clair / sombre ;
+ *  • la langue règle <html lang> et <html dir> (arabe = droite à gauche) ; le thème règle <html data-theme="light|dark"> ;
+ *  • les choix sont mémorisés (localStorage) ; le thème suit l'appareil tant qu'aucun choix n'est fait.
+ * Fichier autonome (le style est inclus). Usage : voir INSTALLER.md et modele.html.   BasDePage.monter({ ... })
+ */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.BasDePage = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var ICONE_MONDE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+  var ICONE_SOLEIL = '<svg class="bdp-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+  var ICONE_LUNE = '<svg class="bdp-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  /* CSS-DEBUT */
+  var CSS = "/* basdepage — pied de page + préférences (langue, thème clair/sombre). Aucune dépendance.\n * Couleurs : variables --bdp-* (valeurs par défaut = palette Sijil). Pour s'accorder à un autre site, redéfinir --bdp-* dans :root. */\n:root {\n  --bdp-accent: #16598D; --bdp-on-accent: #fff; --bdp-card: #fff; --bdp-ink: #1d2733; --bdp-muted: #6b7785; --bdp-line: #d9dfe5;\n}\n:root[data-theme=\"dark\"] {\n  --bdp-accent: #2FB5B4; --bdp-on-accent: #06222A; --bdp-card: #13283B; --bdp-ink: #E8EEF3; --bdp-muted: #9DB0C2; --bdp-line: #27415A;\n}\n/* pied de page : texte centré, liens soulignés */\n.bdp-foot { text-align: center; padding: 14px; font-size: .8rem; color: var(--bdp-muted); line-height: 1.6; }\n.bdp-foot a { color: inherit; }\n.bdp-foot .bdp-etat { text-decoration: none; }\n/* préférences discrètes en bas à droite */\n.bdp-prefs { position: fixed; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: flex; gap: 6px; align-items: center; direction: ltr; }\n.bdp-prefs label.bdp-pf { margin: 0; }\n.bdp-prefs .bdp-pf { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 8px; border: 1px solid var(--bdp-accent); border-radius: 14px; background: var(--bdp-card); color: var(--bdp-accent); font: inherit; font-size: .78rem; opacity: .85; box-sizing: border-box; }\n.bdp-prefs .bdp-pf:hover, .bdp-prefs .bdp-pf:focus-within { opacity: 1; box-shadow: 0 2px 8px rgba(0,0,0,.18); }\n.bdp-prefs svg { width: 15px; height: 15px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }\n.bdp-prefs select { width: auto; border: 0; background: transparent; color: inherit; padding: 0 2px; margin: 0; font: inherit; cursor: pointer; appearance: none; -webkit-appearance: none; }\n.bdp-prefs select option { color: var(--bdp-ink); background: var(--bdp-card); }\n.bdp-prefs button.bdp-pf { padding: 0 6px; cursor: pointer; width: 46px; justify-content: space-between; position: relative; }\n.bdp-prefs .bdp-knob { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--bdp-accent); transition: transform .18s; }\n.bdp-prefs button[aria-pressed=\"true\"] .bdp-knob { transform: translateX(18px); }\n.bdp-prefs button.bdp-pf svg { position: relative; z-index: 1; width: 13px; height: 13px; }\n.bdp-prefs .bdp-sun { color: var(--bdp-on-accent); } .bdp-prefs .bdp-moon { color: var(--bdp-accent); }\n.bdp-prefs button[aria-pressed=\"true\"] .bdp-sun { color: var(--bdp-accent); } .bdp-prefs button[aria-pressed=\"true\"] .bdp-moon { color: var(--bdp-on-accent); }\nbody.bdp-avec-prefs { padding-bottom: 46px; } /* évite que les préférences masquent le bas de la page */\n@media print { .bdp-prefs { display: none; } }\n@media (prefers-reduced-motion: reduce) { .bdp-prefs .bdp-knob { transition: none; } }";
+  /* CSS-FIN */
+  var DEFAUT = {
+    cible: null,                 // élément, sélecteur ou null = <body> (le pied de page est ajouté à la fin)
+    nom: '',                     // ex. 'Sijil' (affiché avant la version)
+    version: '',                 // ex. '3.31.1'
+    versionLien: '',             // ex. '#/nouveautes' (lien de la version) ; vide = texte simple
+    surVersion: null,            // function (ev) : à la place du lien (routeur d'une application monopage)
+    comparer: null,              // { urlSite: 'version.json' } : compare avec la version publiée du site → ✓ à jour, ⚠ à déployer (réservé à l'éditeur : ne passer l'option que pour lui)
+    copyright: '',               // ex. '© 2026 JawlaDev — Tous droits réservés'
+    copyrightLien: null,         // { texte: 'JawlaDev', href: 'https://rayanem-dev.github.io/JawlaDev/' } : transforme ce mot du copyright en lien (nouvel onglet)
+    liens: [],                   // [{ label, href, titre, surClic }]
+    actualiser: null,            // function () : ajoute le lien « ↻ Actualiser » ; ou { label, titre, surClic }
+    langues: [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English']],
+    langue: 'fr',                // langue par défaut
+    rtl: ['ar'],                 // langues écrites de droite à gauche
+    surLangue: null,             // function (code) : à appeler pour retraduire la page
+    theme: 'auto',               // 'auto' (suit l'appareil), 'light' ou 'dark' tant qu'aucun choix n'est mémorisé
+    surTheme: null,              // function ('light'|'dark')
+    prefs: true,                 // false : pas de sélecteur de langue ni de bascule de thème
+    css: true,                   // false : ne pas injecter le style (si basdepage.css est déjà chargé par <link>)
+    cle: 'bdp',                  // préfixe du stockage local : <cle>-lang, <cle>-theme
+    t: null,                     // function (texte) : traduction des libellés (facultatif)
+    titres: { aJour: '✓ Tout est à jour', retardServeur: '⚠ Le serveur est en retard : à déployer', retardSite: '⚠ Le site est en retard : à publier (patienter 1 à 2 minutes)', inconnu: '? Version du site illisible (fichier version.json absent ou hors ligne)', actualiser: 'Relire les données depuis le serveur', langue: 'Langue', theme: 'Mode clair / sombre', sombre: 'Mode sombre' }
+  };
+  var opt = null; var elPied = null; var elPrefs = null;
+
+  function fusion(base, plus) { var o = {}; Object.keys(base).forEach(function (k) { o[k] = base[k]; }); Object.keys(plus || {}).forEach(function (k) { o[k] = plus[k]; }); return o; }
+  function tr(s) { return opt && typeof opt.t === 'function' ? opt.t(s) : s; }
+  function stock(k) { try { return localStorage.getItem(opt.cle + '-' + k) || ''; } catch (e) { return ''; } }
+  function garde(k, v) { try { localStorage.setItem(opt.cle + '-' + k, v); } catch (e) { /* ignore */ } }
+  function el(tag, attrs) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) { if (k === 'class') n.className = attrs[k]; else if (k === 'html') n.innerHTML = attrs[k]; else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), attrs[k]); else if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]); });
+    for (var i = 2; i < arguments.length; i += 1) { var c = arguments[i]; if (c !== null && c !== undefined) n.append(c.nodeType ? c : document.createTextNode(c)); }
+    return n;
+  }
+  function cmpVersion(a, b) { var x = String(a).split('.').map(Number); var y = String(b).split('.').map(Number); for (var i = 0; i < Math.max(x.length, y.length); i += 1) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1; } return 0; }
+
+  // ----- langue -----
+  function langueActive() { var l = stock('lang') || opt.langue; return opt.langues.some(function (x) { return x[0] === l; }) ? l : opt.langues[0][0]; }
+  function appliquerLangue(l) { var d = document.documentElement; d.lang = l; d.dir = opt.rtl.indexOf(l) >= 0 ? 'rtl' : 'ltr'; }
+  // ----- thème -----
+  function themeActif() { return stock('theme') || (opt.theme === 'light' || opt.theme === 'dark' ? opt.theme : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')); }
+  function appliquerTheme() { var t = themeActif(); document.documentElement.setAttribute('data-theme', t); var b = document.getElementById('bdp-theme'); if (b) b.setAttribute('aria-pressed', String(t === 'dark')); return t; }
+
+  function dessinerPied() {
+    var pied = el('footer', { class: 'bdp-foot' });
+    var ligne1 = []; var etat = null;
+    if (opt.nom) ligne1.push(opt.nom + ' · ');
+    if (opt.version) {
+      var texte = tr('version') + ' ' + opt.version + (opt.versionLien || opt.surVersion ? ' (' + tr('nouveautés') + ')' : '');
+      var a = opt.versionLien || opt.surVersion ? el('a', { href: opt.versionLien || '#', onclick: opt.surVersion ? function (ev) { ev.preventDefault(); opt.surVersion(ev); } : null }, texte) : el('span', null, texte);
+      etat = a; ligne1.push(a);
+    }
+    if (ligne1.length) { pied.append.apply(pied, ligne1); pied.append(el('br')); }
+    var cr = opt.copyright || ''; var cl = opt.copyrightLien; var ci = cl && cl.texte ? cr.indexOf(cl.texte) : -1;
+    if (ci >= 0) pied.append(cr.slice(0, ci), el('a', { href: cl.href || '#', target: '_blank', rel: 'noopener', title: cl.titre || null }, cl.texte), cr.slice(ci + cl.texte.length)); else pied.append(cr);
+    (opt.liens || []).forEach(function (l) {
+      pied.append(' · ', el('a', { href: l.href || '#', title: l.titre ? tr(l.titre) : null, onclick: l.surClic ? function (ev) { ev.preventDefault(); l.surClic(ev); } : null }, tr(l.label)));
+    });
+    if (opt.actualiser) {
+      var act = typeof opt.actualiser === 'function' ? { surClic: opt.actualiser } : opt.actualiser;
+      pied.append(' · ', el('a', { href: '#', title: tr(act.titre || opt.titres.actualiser), onclick: function (ev) { ev.preventDefault(); act.surClic(ev); } }, '↻ ' + tr(act.label || 'Actualiser')));
+    }
+    if (elPied) elPied.replaceWith(pied); else cible().append(pied);
+    elPied = pied;
+    if (opt.comparer && opt.version && etat && etat.nodeType === 1) verifierVersion(etat);
+  }
+  // Style intégré : injecté une seule fois, sauf si basdepage.css est déjà présent dans la page (<link>) ou si css: false.
+  function injecterStyle() {
+    if (!opt.css || !CSS || document.getElementById('bdp-css')) return;
+    var deja = Array.prototype.some.call(document.querySelectorAll('link[rel="stylesheet"]'), function (l) { return /basdepage[^/]*\.css/.test(l.getAttribute('href') || ''); });
+    if (deja) return;
+    var st = document.createElement('style'); st.id = 'bdp-css'; st.textContent = CSS; (document.head || document.documentElement).append(st);
+  }
+  function cible() { var c = opt.cible; if (typeof c === 'string') c = document.querySelector(c); return c || document.body; }
+  /** Compare la version affichée à celle publiée sur le site : ✓ à jour, ⚠ à déployer (infobulle = détail). */
+  function verifierVersion(lien) {
+    var url = (opt.comparer.urlSite || 'version.json'); var sep = url.indexOf('?') >= 0 ? '&' : '?';
+    return fetch(url + sep + 't=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      var site = String(j.version || ''); if (!site) return; var c = cmpVersion(opt.version, site);
+      lien.textContent += c === 0 ? ' ✓' : ' ⚠';
+      lien.title = c === 0 ? tr(opt.titres.aJour) : (c < 0 ? tr(opt.titres.retardServeur) + ' (v' + opt.version + ' → v' + site + ')' : tr(opt.titres.retardSite) + ' (v' + site + ' → v' + opt.version + ')');
+      lien.className = 'bdp-etat';
+    }).catch(function () { lien.textContent += ' ?'; lien.title = tr(opt.titres.inconnu); lien.className = 'bdp-etat'; /* hors ligne ou fichier absent : « ? » plutôt que rien */ });
+  }
+  function dessinerPrefs() {
+    if (elPrefs) elPrefs.remove(); elPrefs = null;
+    if (!opt.prefs) return;
+    var sel = el('select', { 'aria-label': tr(opt.titres.langue), title: tr(opt.titres.langue) }); opt.langues.forEach(function (l) { sel.append(el('option', { value: l[0] }, l[1])); });
+    sel.value = langueActive();
+    sel.addEventListener('change', function () { garde('lang', sel.value); appliquerLangue(sel.value); if (typeof opt.surLangue === 'function') opt.surLangue(sel.value); dessinerPied(); dessinerPrefs(); });
+    var lang = el('label', { class: 'bdp-pf', html: ICONE_MONDE }); lang.append(sel);
+    var th = el('button', { type: 'button', id: 'bdp-theme', class: 'bdp-pf', role: 'switch', 'aria-label': tr(opt.titres.sombre), title: tr(opt.titres.theme), html: '<span class="bdp-knob"></span>' + ICONE_SOLEIL + ICONE_LUNE });
+    th.addEventListener('click', function () { var n = themeActif() === 'dark' ? 'light' : 'dark'; garde('theme', n); appliquerTheme(); if (typeof opt.surTheme === 'function') opt.surTheme(n); });
+    elPrefs = el('div', { class: 'bdp-prefs' }, lang, th); document.body.append(elPrefs); document.body.classList.add('bdp-avec-prefs');
+    appliquerTheme();
+  }
+
+  var API = {
+    /** Monte (ou remonte) le pied de page et les préférences. */
+    monter: function (options) {
+      opt = fusion(DEFAUT, options); opt.titres = fusion(DEFAUT.titres, (options || {}).titres);
+      injecterStyle(); appliquerLangue(langueActive()); appliquerTheme(); dessinerPied(); dessinerPrefs(); return API;
+    },
+    /** Change une partie des options (ex. { version: '3.32.0' }) et redessine. */
+    maj: function (plus) { if (!opt) return API.monter(plus); Object.keys(plus || {}).forEach(function (k) { opt[k] = plus[k]; }); dessinerPied(); dessinerPrefs(); return API; },
+    langue: function (l) { if (l) { garde('lang', l); appliquerLangue(l); dessinerPied(); dessinerPrefs(); } return opt ? langueActive() : ''; },
+    theme: function (t) { if (t) { garde('theme', t); appliquerTheme(); } return opt ? themeActif() : ''; },
+    comparerVersions: cmpVersion,
+    verifier: function () { if (opt && opt.comparer && elPied) { var a = elPied.querySelector('a'); if (a) return verifierVersion(a); } return Promise.resolve(); }
+  };
+  return API;
+});
+
+</script>
+<script>
+/* blocversion — carte « Version » : version du site, version du serveur, et ✓ « Tout est à jour » ou ⚠ message.
+ * Sans dépendance. Extrait de Darsy+ (Réglages). Usage : voir README.md.
+ *   BlocVersion.html({ site: '2026.10.10.2', serveur: '2026.10.09.1' })   → chaîne HTML
+ *   BlocVersion.monter('#version', { site: …, serveur: … })               → écrit dans l'élément
+ */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.BlocVersion = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var DEFAUT = {
+    site: '',                      // version du site (ex. '2026.10.10.2')
+    serveur: '',                   // version du serveur ; vide / absente = « ancienne version »
+    ok: undefined,                 // true / false pour décider vous-même ; sinon : site === serveur
+    titre: 'Version',
+    icone: '🏷️',
+    carte: true,                   // false : sans cadre (si l'hôte met déjà le bloc dans une carte)
+    libelles: {
+      site: 'Site',
+      serveur: 'Serveur (Apps Script)',
+      ancienne: 'ancienne version',
+      ok: 'Tout est à jour',
+      alerte: 'Le serveur n\'est pas à la même version : mets-le à jour.'
+    },
+    t: null                        // function (texte) : traduction des libellés (facultatif)
+  };
+  function fusion(a, b) { var o = {}; Object.keys(a).forEach(function (k) { o[k] = a[k]; }); Object.keys(b || {}).forEach(function (k) { o[k] = b[k]; }); return o; }
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function options(o) { var r = fusion(DEFAUT, o); r.libelles = fusion(DEFAUT.libelles, o && o.libelles); return r; }
+  function tr(r, s) { return typeof r.t === 'function' ? r.t(s) : s; }
+  /** { site, serveur, ok, ancienne } : ok = true si les versions sont identiques (ou si `ok` est fourni). */
+  function etat(o) {
+    var r = options(o), srv = r.serveur ? String(r.serveur) : '';
+    return { site: String(r.site), serveur: srv, ancienne: !srv, ok: typeof r.ok === 'boolean' ? r.ok : (!!srv && srv === String(r.site)) };
+  }
+  function html(o) {
+    var r = options(o), e = etat(o), l = r.libelles;
+    var srv = e.ancienne ? tr(r, l.ancienne) : 'v' + e.serveur;
+    return '<div class="blv' + (r.carte ? ' blv-carte' : '') + '"><span class="blv-ico">' + esc(r.icone) + '</span><div class="blv-txt"><b>' + esc(tr(r, r.titre)) + '</b>'
+      + '<div class="blv-lignes">' + esc(tr(r, l.site)) + ' : v' + esc(e.site) + '<br>' + esc(tr(r, l.serveur)) + ' : ' + esc(srv) + '</div>'
+      + (e.ok ? '<div class="blv-ok">✓ ' + esc(tr(r, l.ok)) + '</div>' : '<div class="blv-alerte">⚠️ ' + esc(tr(r, l.alerte)) + '</div>')
+      + '</div></div>';
+  }
+  function monter(cible, o) {
+    var c = typeof cible === 'string' ? document.querySelector(cible) : cible;
+    if (c) c.innerHTML = html(o);
+    return c;
+  }
+  return { html: html, monter: monter, etat: etat };
+});
+
+</script>
+<script>
+/**
+ * _autodetect — lit un PDF (prise en charge, demande de prise en charge, liste de personnel…) et en tire :
+ *   Nom · Prénom · Fonction · Entreprise · Contrat
+ * Aucune dépendance à installer : pdf.js (texte du PDF) et tesseract.js (PDF scanné) sont chargés à la demande depuis cdnjs.
+ *
+ *   AutoDetect.lireFichier(file)          → Promise<{ texte, source: 'pdf' | 'ocr' }>   (texte avec une tabulation entre les cellules d'une ligne)
+ *   AutoDetect.analyser(texte)            → { entreprise, contrat, intitule, date, personnes: [{ nom, prenom, fonction, verifier }], avertissements: [] }
+ *   AutoDetect.depuisFichier(file)        → Promise<analyser(...) + { source }>
+ *   AutoDetect.versTsv(resultat)          → texte « Nom ⇥ Prénom ⇥ Fonction ⇥ Entreprise ⇥ Contrat » à coller dans un import
+ *
+ * L'analyse (analyser) est pure : elle se teste en Node, sans navigateur. Voir README.md.
+ */
+var AutoDetect = (function () {
+  var CDN = { pdf: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', pdfWorker: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js', ocr: 'https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.0.5/tesseract.min.js' };
+
+  // ---------- analyse (pure) ----------
+  function vide(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+  function norm(s) { return vide(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var FORMES = /\b(sarl|eurl|spa|snc|sas|etb|etbe|ets|scs|groupe|enterprise|entreprise|sté|ste|societe|société)\b/i;
+  var MAJ = "A-ZÀ-ÖØ-Ý", MIN = "a-zà-öø-ÿ";
+  var RE_CONTRAT = /\b(\d{1,3}\s?\.\s?[A-Z]{2,8}\s?\.\s?\d{2})\b/;
+  var RE_DATE = /\b(\d{2}[\/\-.]\d{2}[\/\-.]\d{4})\b/;
+
+  /** « CHAREF Kamel » → { nom: 'CHAREF', prenom: 'Kamel' } ; tout en majuscules : le 1er mot est le nom (à vérifier). */
+  function separerNom(t) {
+    var m = vide(t).split(' ').filter(Boolean);
+    if (!m.length) return { nom: '', prenom: '', verifier: false };
+    if (m.length === 1) return { nom: m[0], prenom: '', verifier: true };
+    var i = -1; for (var j = 0; j < m.length; j += 1) { if (new RegExp('[' + MIN + ']').test(m[j])) { i = j; break; } }
+    if (i > 0) return { nom: m.slice(0, i).join(' '), prenom: m.slice(i).join(' '), verifier: false };
+    return { nom: m[0], prenom: m.slice(1).join(' '), verifier: true };
+  }
+  function cellules(ligne) { return String(ligne).split(/\t| {3,}| \| /).map(vide).filter(function (c) { return c !== ''; }); }
+  function estEnteteNom(c) { var n = norm(c); return /^(nom( et| &)? prenom|nom prenom|nom et prenoms?|noms? et prenoms?|agent|personne)$/.test(n) || n === 'nom'; }
+
+  function analyser(texte) {
+    var lignes = String(texte || '').replace(/\r/g, '').split('\n').map(function (l) { return l.replace(/ /g, ' ').replace(/[ ]+$/, ''); }).filter(function (l) { return vide(l) !== ''; });
+    var res = { entreprise: '', contrat: '', intitule: '', date: '', personnes: [], avertissements: [] };
+    var plein = lignes.join('\n');
+
+    var mc = plein.match(RE_CONTRAT); if (mc) res.contrat = mc[1].replace(/\s+/g, '');
+    var md = plein.match(/(?:à compter du|a compter du|du|le)\s*:?\s*(\d{2}[\/\-.]\d{2}[\/\-.]\d{4})/i) || plein.match(RE_DATE); if (md) res.date = md[1].replace(/[-.]/g, '/');
+
+    // entreprise : « Entreprise : XXX », sinon une ligne qui porte une forme juridique (hors Sonatrach)
+    for (var i = 0; i < lignes.length && !res.entreprise; i += 1) {
+      var m = lignes[i].match(/(?:entreprise|soci[ée]t[ée]|prestataire|st[ée]|contractant|cocontractant)\s*[:：]\s*([^\t]+?)\s*(?:\t|$)/i);
+      if (m && vide(m[1]).length > 2) res.entreprise = vide(m[1]).replace(/[,;.]+$/, '');
+    }
+    for (i = 0; i < lignes.length && !res.entreprise; i += 1) {
+      cellules(lignes[i]).forEach(function (c) { if (!res.entreprise && FORMES.test(c) && !/sonatrach|division|direction|r[ée]publique/i.test(c) && c.length < 70) res.entreprise = c.replace(/^(contrat|entreprise|soci[ée]t[ée])\s*[:\-]?\s*/i, ''); });
+    }
+    // intitulé : la ligne qui suit le n° de contrat quand elle n'est pas un en-tête
+    if (res.contrat) { for (i = 0; i < lignes.length; i += 1) { if (lignes[i].replace(/\s/g, '').indexOf(res.contrat) >= 0 && lignes[i + 1] && !/nom|pr[ée]nom|fonction/i.test(lignes[i + 1]) && vide(lignes[i + 1]).length < 120) { res.intitule = vide(lignes[i + 1]); break; } } }
+
+    // personnes — 1) tableau avec en-têtes
+    var idxEnt = -1, col = null;
+    for (i = 0; i < lignes.length; i += 1) {
+      var cs = cellules(lignes[i]); if (cs.length < 2) { if (!(cs.length === 1 && estEnteteNom(cs[0]) && /prenom/.test(norm(cs[0])))) continue; }
+      var c = { nom: -1, prenom: -1, fonction: -1, nomPrenom: -1 };
+      cs.forEach(function (x, k) {
+        var n = norm(x);
+        if (/^(nom ?(et|&)? ?prenoms?|nom prenom|noms? et prenoms?)$/.test(n)) c.nomPrenom = k;
+        else if (/^prenoms?$/.test(n)) c.prenom = k;
+        else if (/^noms?$/.test(n)) c.nom = k;
+        else if (/^(fonction|poste|qualite|qualification|grade|metier)$/.test(n)) c.fonction = k;
+      });
+      if ((c.nom >= 0 && c.prenom >= 0) || c.nomPrenom >= 0) { idxEnt = i; col = c; break; }
+    }
+    if (col) {
+      for (i = idxEnt + 1; i < lignes.length; i += 1) {
+        var r = cellules(lignes[i]);
+        if (/^(le chef|signature|visa|fait a|fait le|cachet)/.test(norm(lignes[i]))) break;
+        if (!r.length) continue;
+        var p;
+        if (col.nomPrenom >= 0) { var cell = r[col.nomPrenom]; if (!cell || !/[A-Za-zÀ-ÿ]{2}/.test(cell)) continue; p = separerNom(cell); }
+        else { if (r.length <= Math.max(col.nom, col.prenom)) continue; p = { nom: r[col.nom], prenom: r[col.prenom], verifier: false }; }
+        if (!p.nom || /^\d+$/.test(p.nom)) continue;
+        p.fonction = col.fonction >= 0 && r[col.fonction] ? r[col.fonction] : '';
+        res.personnes.push(p);
+      }
+    }
+    // 2) liste simple : « 1. NOM Prénom — fonction »
+    if (!res.personnes.length) {
+      var re = new RegExp('^\\s*(?:[-–•*]\\s*|\\d{1,2}\\s*[.)\\-]\\s*)?([' + MAJ + "'\\-]{2,}(?: [" + MAJ + "'\\-]{2,})*)\\s+([" + MAJ + '][' + MIN + "'\\-]+(?: [" + MAJ + '][' + MIN + "'\\-]+)*)\\s*(?:[-–—,:/]\\s*(.+))?$");
+      lignes.forEach(function (l) { var m2 = l.match(re); if (m2 && !FORMES.test(l) && !/sonatrach|division|direction/i.test(l)) res.personnes.push({ nom: m2[1], prenom: m2[2], fonction: vide(m2[3]), verifier: false }); });
+    }
+    var vus = {}; res.personnes = res.personnes.filter(function (p) { var k = norm(p.nom + ' ' + p.prenom); if (!k || vus[k]) return false; vus[k] = 1; return true; });
+    if (!res.personnes.length) res.avertissements.push('Aucune personne reconnue : le PDF est peut-être une image de mauvaise qualité.');
+    if (!res.entreprise) res.avertissements.push('Entreprise non reconnue.');
+    if (!res.contrat) res.avertissements.push('N° de contrat non reconnu.');
+    if (res.personnes.some(function (p) { return p.verifier; })) res.avertissements.push('Nom / prénom à vérifier (impossible de les séparer sûrement).');
+    return res;
+  }
+  function versTsv(r) {
+    return (r.personnes || []).map(function (p) { return [p.nom, p.prenom, p.fonction || '', r.entreprise || '', r.contrat || ''].join('\t'); }).join('\n');
+  }
+
+  // ---------- lecture du fichier (navigateur) ----------
+  function charger(src) { return new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { ko(new Error('Chargement impossible : ' + src)); }; document.head.appendChild(s); }); }
+  /** Lignes du PDF : les éléments de texte sont regroupés par hauteur, une tabulation sépare deux cellules éloignées. */
+  function lignesDePage(items) {
+    var rangs = [];
+    items.forEach(function (it) { if (!vide(it.str)) return; var y = Math.round(it.transform[5] / 3) * 3, r = rangs.filter(function (z) { return Math.abs(z.y - y) <= 3; })[0]; if (!r) { r = { y: y, t: [] }; rangs.push(r); } r.t.push({ x: it.transform[4], w: it.width || 0, s: it.str }); });
+    rangs.sort(function (a, b) { return b.y - a.y; });
+    return rangs.map(function (r) { r.t.sort(function (a, b) { return a.x - b.x; }); var out = '', fin = null; r.t.forEach(function (e) { if (fin !== null) out += (e.x - fin > 14 ? '\t' : ' '); out += e.s; fin = e.x + e.w; }); return out; });
+  }
+  function lirePdfTexte(data) {
+    return charger(CDN.pdf).then(function () {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN.pdfWorker;
+      return window.pdfjsLib.getDocument({ data: data }).promise;
+    }).then(function (pdf) {
+      var pages = []; for (var n = 1; n <= Math.min(pdf.numPages, 10); n += 1) pages.push(n);
+      return pages.reduce(function (p, n) { return p.then(function (acc) { return pdf.getPage(n).then(function (pg) { return pg.getTextContent(); }).then(function (tc) { return acc.concat(lignesDePage(tc.items)); }); }); }, Promise.resolve([])).then(function (l) { return { pdf: pdf, texte: l.join('\n') }; });
+    });
+  }
+  function lireOcr(pdf) {
+    return charger(CDN.ocr).then(function () { return window.Tesseract.createWorker('fra'); }).then(function (w) {
+      var out = [];
+      var suite = function (n) {
+        if (n > Math.min(pdf.numPages, 5)) return w.terminate().then(function () { return out.join('\n'); });
+        return pdf.getPage(n).then(function (pg) {
+          var vp = pg.getViewport({ scale: 2.2 }), cv = document.createElement('canvas'); cv.width = vp.width; cv.height = vp.height;
+          return pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise.then(function () { return w.recognize(cv); });
+        }).then(function (r) { out.push(r.data.text); return suite(n + 1); });
+      };
+      return suite(1);
+    });
+  }
+  function lireFichier(file) {
+    return file.arrayBuffer().then(function (buf) { return lirePdfTexte(new Uint8Array(buf)); }).then(function (r) {
+      if (vide(r.texte).length >= 40) return { texte: r.texte, source: 'pdf' };
+      return lireOcr(r.pdf).then(function (t) { return { texte: t, source: 'ocr' }; }); // PDF scanné : pas de texte, on lit l'image
+    });
+  }
+  function depuisFichier(file) { return lireFichier(file).then(function (l) { var r = analyser(l.texte); r.source = l.source; r.texte = l.texte; return r; }); }
+
+  var api = { analyser: analyser, versTsv: versTsv, separerNom: separerNom, lireFichier: lireFichier, depuisFichier: depuisFichier };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  return api;
+})();
+
+</script>
+<script>
+/* i18n — traduction par le texte français (comme Sijil) : t('Texte') rend la traduction si elle existe, sinon le texte.
+ * Les dictionnaires s'ajoutent avec I18n.ajouter('ar', { 'Texte': 'ترجمة' }). */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.I18n = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var dicos = {}, courante = 'fr', vus = {};
+
+  function ajouter(code, dico) { dicos[code] = Object.assign(dicos[code] || {}, dico); }
+  function langue(code) { if (code) courante = code; return courante; }
+  /** t('Bonjour {nom}', { nom: 'Sara' }) */
+  function t(texte, vars) {
+    vus[texte] = 1;
+    var d = dicos[courante], s = d && Object.prototype.hasOwnProperty.call(d, texte) ? d[texte] : texte;
+    if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] === undefined ? m : vars[k]; });
+    return s;
+  }
+  function manquants(code, textes) { var d = dicos[code] || {}; return textes.filter(function (x) { return !Object.prototype.hasOwnProperty.call(d, x); }); }
+
+  /** Textes demandés depuis le chargement (sert au contrôle de couverture des traductions). */
+  function textesVus() { return Object.keys(vus); }
+
+  return { ajouter: ajouter, langue: langue, t: t, manquants: manquants, textesVus: textesVus };
+});
+
+</script>
+<script>
+/* Traduction arabe (la clé est le texte français). Vocabulaire des marchés publics algériens. */
+I18n.ajouter('ar', {
+  /* — navigation et généralités — */
+  "Tableau de bord": "لوحة القيادة", "Cahiers": "دفاتر الشروط", "Saisie": "إدخال", "Réglages": "الإعدادات", "Soumissions": "العروض المقدمة", "Nouvelle soumission": "عرض جديد",
+  "Navigation": "التنقل", "Nouveautés": "المستجدات", "nouveautés": "المستجدات", "version": "الإصدار", "Version": "الإصدار", "Site": "الموقع", "Actualiser": "تحديث", "Langue": "اللغة",
+  "Mode clair / sombre": "الوضع الفاتح / الداكن", "Mode sombre": "الوضع الداكن", "Relire les données depuis le serveur": "إعادة قراءة البيانات من الخادم",
+  "Serveur (Apps Script)": "الخادم (Apps Script)", "non connecté": "غير متصل", "Tout est à jour": "كل شيء محدّث", "✓ Tout est à jour": "✓ كل شيء محدّث",
+  "Mode local": "الوضع المحلي", "Serveur injoignable": "تعذّر الوصول إلى الخادم", "Synchronisé": "تمت المزامنة", "Connexion…": "جارٍ الاتصال…",
+  "Enregistrer": "حفظ", "Enregistré.": "تم الحفظ.", "Annuler": "إلغاء", "Supprimer": "حذف", "Fermer": "إغلاق", "Retour": "رجوع", "Ajouter": "إضافة", "Retirer": "إزالة", "Effacer": "مسح",
+  "Importer": "استيراد", "Confirmation": "تأكيد", "Confirmer": "تأكيد", "Aucune donnée": "لا توجد بيانات", "Échec : {m}": "فشل: {m}", "Texte": "نص", "Nombre": "عدد", "Date": "تاريخ", "Liste": "قائمة",
+  "Rechercher": "بحث", "Rechercher…": "بحث…", "Tous les statuts": "كل الحالات", "Tous les types": "كل الأنواع", "Tous les responsables": "كل المسؤولين", "— personne —": "— لا أحد —",
+  "Exporter (CSV)": "تصدير (CSV)", "Exporter (JSON)": "تصدير (JSON)", "Données importées.": "تم استيراد البيانات.", "Fichier vide": "ملف فارغ",
+  "Charger des données de démonstration": "تحميل بيانات تجريبية", "Charger la démonstration": "تحميل البيانات التجريبية", "Données de démonstration": "بيانات تجريبية", "Données de démonstration chargées.": "تم تحميل البيانات التجريبية.", "Tout effacer": "مسح الكل",
+  "aujourd'hui": "اليوم", "dans {n} j": "خلال {n} يوم", "dépassée de {n} j": "تجاوزت بـ {n} يوم", "{n} j": "{n} يوم", "HT": "دون رسم", "DA": "دج", "TVA": "الرسم على القيمة المضافة", "TVA ({p} %)": "الرسم على القيمة المضافة ({p} %)",
+  "NIF": "رقم التعريف الجبائي", "Total HT": "المجموع دون رسم", "Total TTC": "المجموع بكل الرسوم", "Montant HT": "المبلغ دون رسم",
+
+  /* — statuts, types, familles — */
+  "Brouillon": "مسودة", "En rédaction": "قيد التحرير", "En validation": "قيد المصادقة", "Publié": "منشور", "Questions / addendum": "أسئلة / ملحق", "Offres reçues": "العروض المستلمة", "En analyse": "قيد التحليل",
+  "Attribué": "ممنوح", "Infructueux": "غير مجدٍ", "Annulé": "ملغى",
+  "Repéré": "تم رصده", "En préparation": "قيد التحضير", "En contrôle": "قيد المراجعة", "Prêt à déposer": "جاهز للإيداع", "Déposé": "مودَع", "En évaluation": "قيد التقييم", "Gagné": "فائز", "Perdu": "خاسر", "Rejeté": "مرفوض",
+  "Sans suite": "دون متابعة", "Abandonné (No-Go)": "متروك (لا مشاركة)", "Travaux": "أشغال", "Fournitures": "لوازم", "Services": "خدمات", "Études": "دراسات",
+  "Candidature": "الترشح", "Capacité": "القدرات", "Offre technique": "العرض التقني", "Offre financière": "العرض المالي", "Forme et dépôt": "الشكل والإيداع", "Contrôles automatiques": "مراقبات آلية",
+  "Prêt": "جاهز", "Sans objet": "لا ينطبق", "Manquant": "ناقص", "Expiré": "منتهي الصلاحية", "À corriger": "للتصحيح", "Bloquant": "مانع",
+
+  /* — Suivi CDC — */
+  "Nouveau cahier": "دفتر شروط جديد", "Nouveau cahier des charges": "دفتر شروط جديد", "Cahiers des charges": "دفاتر الشروط", "Cahier {ref}": "دفتر الشروط {ref}", "Saisir le premier cahier": "إدخال أول دفتر شروط",
+  "Aucun cahier des charges pour le moment.": "لا يوجد دفتر شروط حاليا.", "Aucun cahier ne correspond.": "لا يوجد دفتر شروط مطابق.", "{n} cahier(s)": "{n} دفتر(دفاتر)",
+  "Cahiers au total": "مجموع دفاتر الشروط", "{n} en cours": "{n} جارية", "En retard": "متأخرة", "date limite dépassée, sans clôture": "تجاوزت الأجل دون إغلاق", "Ouvertures cette semaine": "فتح الأظرفة هذا الأسبوع",
+  "dans les 7 prochains jours": "خلال 7 أيام القادمة", "Montant estimé": "المبلغ التقديري", "tous cahiers": "كل الدفاتر", "Montant attribué": "المبلغ الممنوح", "{p} % de l'estimé": "{p} % من التقديري",
+  "Délai moyen de publication": "متوسط أجل النشر", "création → publication": "الإنشاء ← النشر", "Taux d'infructueux": "نسبة غير المجدية", "parmi les cahiers décidés": "من بين الدفاتر المفصول فيها",
+  "Offres par cahier": "العروض لكل دفتر", "moyenne des cahiers avec offres": "المتوسط للدفاتر التي وردت عليها عروض", "À traiter": "للمعالجة", "État d'avancement": "مستوى التقدم", "Par type de marché": "حسب نوع الصفقة",
+  "Cahiers créés par mois": "الدفاتر المنشأة شهريا", "Par responsable": "حسب المسؤول", "Responsable": "المسؤول", "Cahiers": "دفاتر الشروط", "Attribués": "الممنوحة", "Référence": "المرجع", "Intitulé": "العنوان",
+  "Client / service": "الزبون / المصلحة", "Client / service contractant": "الزبون / المصلحة المتعاقدة", "Type": "النوع", "Statut": "الحالة", "Date limite": "الأجل الأقصى", "Responsable (commercial / éditeur)": "المسؤول (تجاري / محرّر)",
+  "Type de marché": "نوع الصفقة", "Montant estimé (DA)": "المبلغ التقديري (دج)", "Date de création": "تاريخ الإنشاء", "Date de publication": "تاريخ النشر", "Date limite de remise des offres": "الأجل الأقصى لإيداع العروض",
+  "Date d'ouverture des plis": "تاريخ فتح الأظرفة", "Date d'ouverture": "تاريخ الفتح", "Date d'attribution": "تاريخ المنح", "Offres reçues": "العروض المستلمة", "Attributaire": "المتحصل على الصفقة", "Montant attribué (DA)": "المبلغ الممنوح (دج)",
+  "Observations": "ملاحظات", "La référence et l'intitulé sont obligatoires.": "المرجع والعنوان إجباريان.", "Cette référence existe déjà.": "هذا المرجع موجود من قبل.", "La date limite précède la date de publication.": "الأجل الأقصى سابق لتاريخ النشر.",
+  "Passé à : {s}": "تم الانتقال إلى: {s}", "Étape suivante": "المرحلة الموالية", "Supprimer définitivement ce cahier ?": "حذف دفتر الشروط هذا نهائيا؟", "Historique des statuts": "سجل الحالات",
+  "Colonnes personnalisées": "أعمدة مخصصة", "Vos propres colonnes s'ajoutent à la saisie, à la liste et à l'export.": "تضاف أعمدتكم الخاصة إلى الإدخال والقائمة والتصدير.",
+  "Aucune colonne personnalisée. Ajoutez les colonnes de votre suivi actuel.": "لا توجد أعمدة مخصصة. أضيفوا أعمدة متابعتكم الحالية.", "Retirer cette colonne ? Les valeurs déjà saisies restent enregistrées.": "إزالة هذا العمود؟ تبقى القيم المدخلة محفوظة.",
+  "Nom de la colonne": "اسم العمود", "Choix séparés par des virgules (type Liste)": "خيارات مفصولة بفواصل (نوع قائمة)", "Choix": "الخيارات", "Importer un suivi existant (CSV)": "استيراد متابعة موجودة (CSV)",
+  "La première ligne contient les noms de colonnes. Celles qui correspondent aux champs connus sont rangées au bon endroit ; les autres deviennent des colonnes personnalisées.": "يحتوي السطر الأول على أسماء الأعمدة. الأعمدة المطابقة للحقول المعروفة توضع في مكانها، وتصبح الأخرى أعمدة مخصصة.",
+  "Choisir un fichier CSV": "اختيار ملف CSV", "{n} cahier(s) importé(s).": "تم استيراد {n} دفتر(دفاتر).", "Mon espace": "فضائي", "Mon nom": "اسمي", "Mon nom (filtre « mes cahiers » par défaut)": "اسمي (مرشح « دفاتري » افتراضيا)",
+  "Effacer tous les cahiers de ce navigateur ?": "مسح كل دفاتر الشروط من هذا المتصفح؟", "Première version : saisie, liste, tableau de bord, colonnes personnalisées, import CSV.": "الإصدار الأول: الإدخال والقائمة ولوحة القيادة والأعمدة المخصصة واستيراد CSV.",
+  "Synchronisation avec Google Sheets (facultative).": "المزامنة مع Google Sheets (اختيارية).", "Français et arabe, thème clair et sombre.": "الفرنسية والعربية، وضع فاتح وداكن.",
+
+  /* — Serveur, sauvegarde — */
+  "Serveur et synchronisation": "الخادم والمزامنة", "Adresse du serveur (Apps Script, …/exec)": "عنوان الخادم (Apps Script، …/exec)", "Clé d'accès": "مفتاح الوصول",
+  "Laisser vide pour travailler uniquement dans ce navigateur (mode démo).": "اتركوه فارغا للعمل في هذا المتصفح فقط (وضع تجريبي).", "Enregistrer et synchroniser": "حفظ ومزامنة",
+  "Synchronisé avec le serveur (v{v}).": "تمت المزامنة مع الخادم (v{v}).", "Mode local (aucun serveur).": "الوضع المحلي (دون خادم).", "Sauvegarde": "نسخ احتياطي", "Exportez régulièrement une copie de vos données.": "صدّروا نسخة من بياناتكم بانتظام.",
+
+  /* — Prépa Offre : tableau de bord et liste — */
+  "Aucune soumission pour le moment.": "لا يوجد عرض مقدّم حاليا.", "Créer la première soumission": "إنشاء أول عرض", "Aucune soumission ne correspond.": "لا يوجد عرض مطابق.",
+  "Soumissions en cours": "العروض الجارية", "{n} au total": "{n} في المجموع", "Échéances cette semaine": "آجال هذا الأسبوع", "à déposer dans les 7 jours": "للإيداع خلال 7 أيام", "Échéances dépassées": "آجال متجاوزة", "non déposées": "غير مودعة",
+  "Taux de réussite": "نسبة النجاح", "{g} gagnée(s) sur {d} déposée(s)": "{g} فائزة من أصل {d} مودعة", "Montant gagné": "المبلغ المحصَّل", "Montant en jeu": "المبلغ المعروض", "offres déposées ou en évaluation": "عروض مودعة أو قيد التقييم",
+  "Délai moyen de préparation": "متوسط أجل التحضير", "création → dépôt": "الإنشاء ← الإيداع", "Délais de recours ouverts": "آجال طعن مفتوحة", "à examiner": "للدراسة", "Échéances dépassées : ": "آجال متجاوزة: ",
+  "Échéances de la semaine": "آجال الأسبوع", "Préparation {p} %": "التحضير {p} %", "{n} bloquant(s)": "{n} مانع(موانع)", "Délais de recours en cours": "آجال الطعن الجارية",
+  "Date indicative : 10 jours après la publication de l'attribution provisoire. À vérifier dans l'avis et la réglementation en vigueur.": "تاريخ إرشادي: 10 أيام بعد نشر المنح المؤقت. يجب التحقق منه في الإعلان والتنظيم الساري المفعول.",
+  "Fin du recours : {d}": "نهاية أجل الطعن: {d}", "Situation des soumissions": "وضعية العروض", "Motifs de perte ou de rejet": "أسباب الخسارة أو الرفض",
+  "Aucun motif enregistré. Renseignez-le dans l'onglet Suivi d'une offre perdue ou rejetée : c'est ce qui permet de s'améliorer.": "لا يوجد سبب مسجّل. أدخلوه في تبويب المتابعة لعرض خاسر أو مرفوض: هذا ما يسمح بالتحسّن.",
+  "Par maître d'ouvrage": "حسب صاحب المشروع", "Échéances par mois": "الآجال حسب الشهر", "Objet": "الموضوع", "Maître d'ouvrage": "صاحب المشروع", "Dossier": "الملف", "Rang": "الرتبة", "Motif": "السبب", "Date de dépôt": "تاريخ الإيداع", "Prochaine action": "الإجراء الموالي",
+
+  /* — fiche : informations, dossier, prix, suivi — */
+  "Informations": "معلومات", "Prix": "الأسعار", "Suivi": "المتابعة", "Référence de l'appel d'offres": "مرجع طلب العروض", "Maître d'ouvrage / service contractant": "صاحب المشروع / المصلحة المتعاقدة",
+  "Date limite de dépôt": "الأجل الأقصى للإيداع", "Heure limite": "الساعة القصوى", "Mode de dépôt": "طريقة الإيداع", "Papier (enveloppes)": "ورقي (أظرفة)", "Électronique": "إلكتروني",
+  "Lien vers le cahier des charges / l'avis": "رابط دفتر الشروط / الإعلان", "Caution de soumission exigée": "كفالة التعهد مطلوبة", "Visite des lieux obligatoire": "زيارة الموقع إلزامية", "Notes": "ملاحظات",
+  "La référence et l'objet sont obligatoires.": "المرجع والموضوع إجباريان.", "Supprimer définitivement cette soumission ?": "حذف هذا العرض نهائيا؟", "Score de préparation : {p} %": "مستوى التحضير: {p} %",
+  "Aucun point bloquant : le dossier peut être déposé.": "لا توجد نقطة مانعة: يمكن إيداع الملف.", "{n} point(s) bloquant(s) à lever avant le dépôt.": "{n} نقطة (نقاط) مانعة يجب رفعها قبل الإيداع.",
+  "{a} avertissement(s) · {n} point(s) contrôlé(s)": "{a} تنبيه(تنبيهات) · {n} نقطة (نقاط) تمت مراقبتها", "Dossier non prêt": "الملف غير جاهز", "{n} point(s) bloquant(s) à lever avant de passer à « {s} » :": "{n} نقطة (نقاط) مانعة يجب رفعها قبل الانتقال إلى « {s} »:",
+  "Renseignez la date limite de dépôt (onglet Informations) : la validité des pièces est jugée à cette date.": "أدخلوا الأجل الأقصى للإيداع (تبويب معلومات): يُحكم على صلاحية الوثائق بهذا التاريخ.",
+  "Imprimer le rapport de contrôle": "طباعة تقرير المراقبة", "Valable jusqu'au": "صالحة إلى غاية", "Fin de validité": "نهاية الصلاحية", "Émise le": "صادرة بتاريخ", "Date d'émission": "تاريخ الإصدار", "Lire un PDF…": "قراءة ملف PDF…",
+  "Lecture de PDF indisponible.": "قراءة PDF غير متاحة.", "Lecture du document…": "جارٍ قراءة الوثيقة…", "Dates relevées dans le document": "التواريخ المستخرجة من الوثيقة",
+  "Le document semble établi au nom de « {e} », pas de « {s} ».": "يبدو أن الوثيقة باسم « {e} » وليس « {s} ».", "Vérifiez avant d'enregistrer. Choisissez la date correspondante :": "تحققوا قبل الحفظ. اختاروا التاريخ المناسب:",
+  "Aucune date trouvée dans ce document.": "لم يتم العثور على أي تاريخ في هذه الوثيقة.", "Bordereau des prix / devis quantitatif": "جدول الأسعار / الكشف الكمي", "Désignation": "التعيين", "Unité": "الوحدة", "Quantité": "الكمية",
+  "Prix unitaire HT": "السعر الوحدوي دون رسم", "Ajouter une ligne": "إضافة سطر", "Retirer la ligne": "إزالة السطر", "Montant en lettres": "المبلغ بالحروف", "Montant en lettres (total TTC)": "المبلغ بالحروف (المجموع بكل الرسوم)",
+  "Générer depuis le total TTC": "إنشاء من المجموع بكل الرسوم", "Le montant en lettres correspond au total TTC.": "المبلغ بالحروف مطابق للمجموع بكل الرسوم.", "Le montant en lettres ne correspond pas : {l}": "المبلغ بالحروف غير مطابق: {l}",
+  "Le montant en lettres doit être identique à celui de la lettre de soumission et du bordereau : un écart est une cause d'élimination.": "يجب أن يكون المبلغ بالحروف مطابقا لما في رسالة التعهد وجدول الأسعار: أي اختلاف سبب للإقصاء.",
+  "Publication de l'attribution provisoire": "نشر المنح المؤقت", "Rang obtenu": "الرتبة المحصَّلة", "Nombre de soumissionnaires": "عدد المتعهدين", "Montant du moins-disant (DA)": "مبلغ الأقل عرضا (دج)", "Motif de perte / rejet": "سبب الخسارة / الرفض",
+  "Enseignements (ce qu'il faudra faire différemment)": "الدروس المستفادة (ما يجب فعله بشكل مختلف)", "Fin du délai de recours (indicatif, 10 jours) : {d}. À vérifier dans l'avis d'attribution.": "نهاية أجل الطعن (إرشادي، 10 أيام): {d}. يجب التحقق منه في إعلان المنح.",
+  "Historique": "السجل", "Pièce manquante ou expirée": "وثيقة ناقصة أو منتهية الصلاحية", "Non-conformité administrative": "عدم مطابقة إدارية", "Non-conformité technique": "عدم مطابقة تقنية", "Offre financière trop élevée": "عرض مالي مرتفع جدا",
+  "Offre anormalement basse": "عرض منخفض بشكل غير عادي", "Qualification insuffisante": "تأهيل غير كاف", "Dépôt hors délai": "إيداع خارج الأجل", "Autre": "أخرى",
+
+  /* — réglages de Prépa Offre — */
+  "Ma société": "مؤسستي", "Raison sociale": "التسمية الاجتماعية", "N° du registre du commerce": "رقم السجل التجاري", "Sert à vérifier que les documents lus sont bien à votre nom.": "يُستعمل للتحقق من أن الوثائق المقروءة باسمكم.",
+  "Pièces supplémentaires à contrôler": "وثائق إضافية للمراقبة", "Ajoutez les pièces propres à vos appels d'offres, en plus de la liste de base.": "أضيفوا الوثائق الخاصة بطلبات عروضكم إضافة إلى القائمة الأساسية.", "Aucune pièce supplémentaire.": "لا توجد وثيقة إضافية.",
+  "Libellé de la pièce": "عنوان الوثيقة", "Libellé": "العنوان", "Famille": "الصنف", "Validité": "الصلاحية", "Sans limite de validité": "دون حد للصلاحية", "Date de fin de validité": "تاريخ نهاية الصلاحية", "Émise depuis moins de 3 mois": "صادرة منذ أقل من 3 أشهر",
+  "Émise depuis moins de 6 mois": "صادرة منذ أقل من 6 أشهر", "Effacer toutes les soumissions de ce navigateur ?": "مسح كل العروض من هذا المتصفح؟",
+  "Première version : fiches de soumission, contrôle « sans faute » du dossier, bordereau de prix avec montant en lettres.": "الإصدار الأول: بطاقات العروض، مراقبة الملف « دون أخطاء »، جدول الأسعار مع المبلغ بالحروف.",
+  "Tableau de suivi : échéances, taux de réussite, motifs de rejet, délai de recours.": "جدول المتابعة: الآجال، نسبة النجاح، أسباب الرفض، أجل الطعن.",
+  "Lecture d'un PDF pour relever les dates de validité (à vérifier avant enregistrement).": "قراءة ملف PDF لاستخراج تواريخ الصلاحية (يجب التحقق قبل الحفظ).",
+
+  /* — pièces du dossier (marchés publics algériens) — */
+  "Déclaration de candidature signée et cachetée": "تصريح بالترشح موقّع ومختوم", "Déclaration de probité signée et cachetée": "تصريح بالنزاهة موقّع ومختوم", "Statuts de la société (sociétés uniquement)": "القانون الأساسي للشركة (للشركات فقط)",
+  "Pouvoirs / habilitation du signataire": "التفويض / تأهيل الموقّع", "Extrait du registre du commerce (RC)": "مستخرج من السجل التجاري", "Carte / attestation d'immatriculation fiscale (NIF)": "بطاقة / شهادة التعريف الجبائي (NIF)",
+  "Numéro d'identification statistique (NIS)": "رقم التعريف الإحصائي (NIS)", "Extrait de rôles apuré ou échéancier en cours de validité": "مستخرج الجدول المطهّر أو جدول استحقاقات ساري المفعول", "Attestation de mise à jour CNAS": "شهادة التحيين لدى الصندوق الوطني للتأمينات الاجتماعية (CNAS)",
+  "Attestation de mise à jour CASNOS (non-salariés)": "شهادة التحيين لدى الصندوق الوطني للضمان الاجتماعي لغير الأجراء (CASNOS)", "Extrait de casier judiciaire (n° 3) du dirigeant": "مستخرج صحيفة السوابق القضائية (رقم 3) للمسيّر",
+  "Attestation de dépôt légal des comptes sociaux (CNRC)": "شهادة الإيداع القانوني للحسابات الاجتماعية (CNRC)", "Bilans financiers des trois dernières années": "الميزانيات المالية للسنوات الثلاث الأخيرة",
+  "Chiffre d'affaires des trois dernières années": "رقم الأعمال للسنوات الثلاث الأخيرة", "Références de projets similaires": "مراجع مشاريع مماثلة", "Attestations de bonne exécution": "شهادات حسن التنفيذ",
+  "Moyens humains : liste du personnel, CV et diplômes": "الوسائل البشرية: قائمة المستخدمين والسير الذاتية والشهادات", "Moyens matériels : liste, cartes grises, justificatifs": "الوسائل المادية: القائمة والبطاقات الرمادية والإثباتات",
+  "Certificat de qualification et de classification professionnelles": "شهادة التأهيل والتصنيف المهنيين", "Agréments / autorisations propres à l'activité": "اعتمادات / رخص خاصة بالنشاط",
+  "Lettre de soumission (offre technique) signée et cachetée": "رسالة التعهد (العرض التقني) موقّعة ومختومة", "Mémoire technique justificatif complet": "المذكرة التقنية التبريرية كاملة", "Planning / délai d'exécution": "البرنامج الزمني / أجل التنفيذ",
+  "Fiches techniques et échantillons demandés": "البطاقات التقنية والعيّنات المطلوبة", "Cahier des charges paraphé et portant « lu et accepté »": "دفتر الشروط مؤشَّر عليه ومكتوب عليه « قرئ وقبل »", "Attestation de visite des lieux (si exigée)": "شهادة زيارة الموقع (إن كانت مطلوبة)",
+  "Lettre de soumission (offre financière) signée et cachetée": "رسالة التعهد (العرض المالي) موقّعة ومختومة", "Bordereau des prix unitaires (BPU) rempli et signé": "جدول الأسعار الوحدوية مملوء وموقّع", "Devis quantitatif et estimatif (DQE) rempli et signé": "الكشف الكمي والتقديري مملوء وموقّع",
+  "Caution / garantie de soumission (si exigée)": "كفالة / ضمان التعهد (إن كان مطلوبا)", "Trois enveloppes distinctes et cachetées, dans une enveloppe extérieure": "ثلاثة أظرفة منفصلة ومختومة داخل ظرف خارجي",
+  "Mention exacte sur l'enveloppe extérieure (référence et objet, « à ne pas ouvrir »)": "البيان الدقيق على الظرف الخارجي (المرجع والموضوع، « لا يفتح »)", "Nombre d'exemplaires demandé (original et copies)": "عدد النسخ المطلوب (الأصل والنسخ)", "Pages numérotées et sommaire à jour": "صفحات مرقّمة وفهرس محيّن",
+
+  /* — messages du contrôle — */
+  "Date limite de dépôt renseignée": "تم إدخال الأجل الأقصى للإيداع", "Date limite non dépassée": "الأجل الأقصى غير متجاوز", "Caution de soumission fournie (exigée par l'appel d'offres)": "كفالة التعهد مقدَّمة (مطلوبة في طلب العروض)", "Visite des lieux effectuée (obligatoire)": "تمت زيارة الموقع (إلزامية)",
+  "Bordereau des prix : aucune ligne incomplète": "جدول الأسعار: لا سطر ناقص", "Montant total de l'offre supérieur à zéro": "المبلغ الإجمالي للعرض أكبر من الصفر", "Montant en lettres identique au montant en chiffres": "المبلغ بالحروف مطابق للمبلغ بالأرقام",
+  "Montant HT de la fiche identique au bordereau": "المبلغ دون رسم في البطاقة مطابق لجدول الأسعار", "Pièce non prête.": "الوثيقة غير جاهزة.", "Saisir la date de fin de validité.": "أدخلوا تاريخ نهاية الصلاحية.", "Saisir la date d'émission.": "أدخلوا تاريخ الإصدار.",
+  "Expire le {v}, avant la date limite de dépôt ({d}).": "تنتهي صلاحيتها في {v}، قبل الأجل الأقصى للإيداع ({d}).", "Expirée depuis le {v}.": "منتهية الصلاحية منذ {v}.", "Émise le {e} : a plus de {n} mois à la date de dépôt.": "صادرة في {e}: يتجاوز عمرها {n} أشهر عند تاريخ الإيداع.",
+  "Renseigner la date limite de dépôt.": "أدخلوا الأجل الأقصى للإيداع.", "La date limite est dépassée de {n} jour(s).": "تم تجاوز الأجل الأقصى بـ {n} يوم.", "Une caution est exigée : la cocher dans la liste ou obtenir l'original.": "الكفالة مطلوبة: ضعوا علامة عليها في القائمة أو احصلوا على الأصل.",
+  "La visite est obligatoire : joindre l'attestation.": "الزيارة إلزامية: أرفقوا الشهادة.", "{n} ligne(s) sans désignation, quantité ou prix.": "{n} سطر (أسطر) دون تعيين أو كمية أو سعر.", "Le bordereau est vide.": "جدول الأسعار فارغ.", "Le total de l'offre est nul.": "مجموع العرض معدوم.",
+  "Le montant en lettres ne correspond pas au total TTC calculé : {l}.": "المبلغ بالحروف لا يطابق المجموع بكل الرسوم المحسوب: {l}.", "Saisir le montant en lettres (total TTC).": "أدخلوا المبلغ بالحروف (المجموع بكل الرسوم).", "La fiche indique {a} DA HT, le bordereau donne {b} DA.": "تشير البطاقة إلى {a} دج دون رسم، بينما يعطي جدول الأسعار {b} دج.",
+  /* — connexion, comptes, aide, démonstration (v1.1) — */
+  "Mot de passe": "كلمة المرور", "Déconnexion": "تسجيل الخروج", "Aide": "المساعدة", "Démonstration": "تجريبي", "Non connecté": "غير متصل",
+  "données fictives, enregistrées uniquement dans ce navigateur.": "بيانات وهمية، محفوظة في هذا المتصفح فقط.",
+  "Adresse e-mail": "عنوان البريد الإلكتروني", "8 caractères au moins.": "8 أحرف على الأقل.", "Code d'installation": "رمز التثبيت",
+  "Défini par le propriétaire du serveur (code_installation / INSTALL_CODE).": "يحدّده مالك الخادم (code_installation / INSTALL_CODE).",
+  "Créer le compte administrateur": "إنشاء حساب المسؤول", "Se connecter": "تسجيل الدخول", "Installation": "التثبيت", "Connexion": "الدخول",
+  "Aucun compte n'existe encore : créez le compte administrateur.": "لا يوجد أي حساب بعد: أنشئوا حساب المسؤول.",
+  "Cette application est servie par Apps Script : les données sont dans votre classeur Google Sheets.": "هذا التطبيق مقدَّم عبر Apps Script: البيانات في جدول Google Sheets الخاص بكم.",
+  "Cette application est servie par PHP : les données sont dans la base MySQL du serveur.": "هذا التطبيق مقدَّم عبر PHP: البيانات في قاعدة MySQL على الخادم.",
+  "Mot de passe actuel": "كلمة المرور الحالية", "Nouveau mot de passe": "كلمة المرور الجديدة", "Changer mon mot de passe": "تغيير كلمة مروري", "Mot de passe modifié.": "تم تغيير كلمة المرور.",
+  "Comptes et rôles": "الحسابات والأدوار", "Administrateur : tout. Éditeur : saisit et modifie les données. Lecteur : consulte seulement.": "المسؤول: كل شيء. المحرّر: يُدخل البيانات ويعدّلها. القارئ: يطّلع فقط.",
+  "Nom": "الاسم", "Rôle": "الدور", "Dernière connexion": "آخر دخول", "Nouveau mot de passe pour {e}": "كلمة مرور جديدة لـ {e}", "Supprimer le compte {e} ?": "حذف الحساب {e}؟",
+  "Mot de passe provisoire": "كلمة مرور مؤقتة", "Compte créé.": "تم إنشاء الحساب.", "Créer le compte": "إنشاء الحساب", "Administrateur": "مسؤول", "Éditeur": "محرّر", "Lecteur": "قارئ",
+  "Aucun guide ne correspond.": "لا يوجد دليل مطابق.", "Questions fréquentes": "الأسئلة الشائعة", "Tous": "الكل", "Rechercher dans l'aide…": "بحث في المساعدة…", "Besoin d'aide ?": "هل تحتاجون إلى مساعدة؟",
+  "Version Apps Script (comptes et rôles) et version PHP / MySQL.": "نسخة Apps Script (حسابات وأدوار) ونسخة PHP / MySQL.", "Aide intégrée par profil, avec captures, en français et en arabe.": "مساعدة مدمجة حسب الصفة، مع لقطات شاشة، بالفرنسية والعربية.",
+  "Mode démonstration : ajoutez ?demo=1 à l'adresse.": "الوضع التجريبي: أضيفوا ?demo=1 إلى العنوان.",
+
+  /* — messages des serveurs — */
+  "API_KEY non définie dans les propriétés de script.": "لم يُحدَّد API_KEY في خصائص السكريبت.", "Clé d'accès refusée.": "مفتاح الوصول مرفوض.", "Connexion nécessaire.": "تسجيل الدخول ضروري.", "Réservé à l'administrateur.": "مخصّص للمسؤول.",
+  "Accès en lecture seule : modification refusée.": "وصول للقراءة فقط: التعديل مرفوض.", "Trop d'essais : réessayez dans quelques minutes.": "محاولات كثيرة: أعيدوا المحاولة بعد دقائق.", "E-mail ou mot de passe incorrect.": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "L'application est déjà installée.": "التطبيق مثبَّت من قبل.", "INSTALL_CODE non défini dans les propriétés de script.": "لم يُحدَّد INSTALL_CODE في خصائص السكريبت.", "Code d'installation incorrect.": "رمز التثبيت غير صحيح.",
+  "Adresse e-mail invalide.": "عنوان البريد الإلكتروني غير صالح.", "Mot de passe : 8 caractères au moins.": "كلمة المرور: 8 أحرف على الأقل.", "Rôle inconnu.": "دور غير معروف.", "Il doit rester au moins un administrateur.": "يجب أن يبقى مسؤول واحد على الأقل.",
+  "Vous ne pouvez pas supprimer votre propre compte.": "لا يمكنكم حذف حسابكم الخاص.", "Mot de passe actuel incorrect.": "كلمة المرور الحالية غير صحيحة.", "Méthode non autorisée.": "طريقة غير مسموح بها.", "Requête refusée.": "الطلب مرفوض.",
+  "Requête illisible.": "طلب غير مقروء.", "Erreur du serveur.": "خطأ في الخادم.", "code_installation non défini dans config.php.": "لم يُحدَّد code_installation في config.php.", "Ligne sans identifiant valide.": "سطر دون معرّف صالح.", "Lignes invalides.": "أسطر غير صالحة.",
+  "Apps Script indisponible": "Apps Script غير متاح", "Réseau indisponible": "الشبكة غير متاحة", "Fichier non reconnu": "ملف غير معروف"
+});
+
+</script>
+<script>
+/* moteur — logique pure des deux logiciels (aucun navigateur requis, testable en Node).
+ *   Statuts, modèles de check-list (marchés publics algériens), contrôle « sans faute », prix, statistiques.
+ * Le modèle de check-list est une base de départ : chaque pièce se règle dans l'application (Réglages). */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.Moteur = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ───────────── Dates ───────────── */
+  function aujourdhui() { var d = new Date(); return iso(d); }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function parse(s) { if (!s) return null; var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s)); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  /** Nombre de jours de a à b (b - a) ; null si une date manque. */
+  function jours(a, b) { var x = parse(a), y = parse(b); return x && y ? Math.round((y - x) / 86400000) : null; }
+  function ajouterJours(s, n) { var d = parse(s); if (!d) return ''; d.setDate(d.getDate() + n); return iso(d); }
+  function ajouterMois(s, n) { var d = parse(s); if (!d) return ''; d.setMonth(d.getMonth() + n); return iso(d); }
+
+  /* ───────────── Statuts ───────────── */
+  // Logiciel A — cycle de vie d'un cahier des charges
+  var STATUTS_CDC = [
+    { id: 'brouillon', nom: 'Brouillon', phase: 0 },
+    { id: 'redaction', nom: 'En rédaction', phase: 0 },
+    { id: 'validation', nom: 'En validation', phase: 0 },
+    { id: 'publie', nom: 'Publié', phase: 1 },
+    { id: 'questions', nom: 'Questions / addendum', phase: 1 },
+    { id: 'offres', nom: 'Offres reçues', phase: 2 },
+    { id: 'analyse', nom: 'En analyse', phase: 2 },
+    { id: 'attribue', nom: 'Attribué', phase: 3 },
+    { id: 'infructueux', nom: 'Infructueux', phase: 3 },
+    { id: 'annule', nom: 'Annulé', phase: 3 }
+  ];
+  // Logiciel B — cycle de vie d'une soumission
+  var STATUTS_OFFRE = [
+    { id: 'repere', nom: 'Repéré', phase: 0 },
+    { id: 'preparation', nom: 'En préparation', phase: 1 },
+    { id: 'controle', nom: 'En contrôle', phase: 1 },
+    { id: 'pret', nom: 'Prêt à déposer', phase: 1 },
+    { id: 'depose', nom: 'Déposé', phase: 2 },
+    { id: 'evaluation', nom: 'En évaluation', phase: 2 },
+    { id: 'gagne', nom: 'Gagné', phase: 3 },
+    { id: 'perdu', nom: 'Perdu', phase: 3 },
+    { id: 'rejete', nom: 'Rejeté', phase: 3 },
+    { id: 'sanssuite', nom: 'Sans suite', phase: 3 },
+    { id: 'nogo', nom: 'Abandonné (No-Go)', phase: 3 }
+  ];
+  function statut(liste, id) { for (var i = 0; i < liste.length; i++) if (liste[i].id === id) return liste[i]; return null; }
+  function clos(liste, id) { var s = statut(liste, id); return !!s && s.phase === 3; }
+
+  /* ───────────── Types de marché ───────────── */
+  var TYPES_MARCHE = [
+    { id: 'travaux', nom: 'Travaux' },
+    { id: 'fournitures', nom: 'Fournitures' },
+    { id: 'services', nom: 'Services' },
+    { id: 'etudes', nom: 'Études' }
+  ];
+
+  /* ───────────── Modèle de check-list (Algérie, marchés publics) ─────────────
+   * Trois enveloppes + enveloppe extérieure : dossier de candidature, offre technique, offre financière.
+   * validite : 'date'  → la pièce porte une date de fin de validité à saisir ;
+   *            nombre  → la pièce doit avoir été émise il y a au plus N mois à la date de dépôt ;
+   *            absent  → pas de limite de validité.
+   * types : liste des types de marché concernés (absent = tous). bloquant : l'absence élimine l'offre. */
+  var FAMILLES = ['Candidature', 'Capacité', 'Offre technique', 'Offre financière', 'Forme et dépôt'];
+  var MODELE = [
+    { id: 'decl_cand', famille: 'Candidature', libelle: 'Déclaration de candidature signée et cachetée', bloquant: true },
+    { id: 'decl_prob', famille: 'Candidature', libelle: 'Déclaration de probité signée et cachetée', bloquant: true },
+    { id: 'statuts', famille: 'Candidature', libelle: 'Statuts de la société (sociétés uniquement)', bloquant: false },
+    { id: 'pouvoirs', famille: 'Candidature', libelle: 'Pouvoirs / habilitation du signataire', bloquant: true },
+    { id: 'rc', famille: 'Candidature', libelle: 'Extrait du registre du commerce (RC)', bloquant: true, validite: 3 },
+    { id: 'nif', famille: 'Candidature', libelle: 'Carte / attestation d\'immatriculation fiscale (NIF)', bloquant: true },
+    { id: 'nis', famille: 'Candidature', libelle: 'Numéro d\'identification statistique (NIS)', bloquant: false },
+    { id: 'extrait_roles', famille: 'Candidature', libelle: 'Extrait de rôles apuré ou échéancier en cours de validité', bloquant: true, validite: 'date' },
+    { id: 'cnas', famille: 'Candidature', libelle: 'Attestation de mise à jour CNAS', bloquant: true, validite: 'date' },
+    { id: 'casnos', famille: 'Candidature', libelle: 'Attestation de mise à jour CASNOS (non-salariés)', bloquant: false, validite: 'date' },
+    { id: 'casier', famille: 'Candidature', libelle: 'Extrait de casier judiciaire (n° 3) du dirigeant', bloquant: false, validite: 3 },
+    { id: 'depot_comptes', famille: 'Candidature', libelle: 'Attestation de dépôt légal des comptes sociaux (CNRC)', bloquant: false, validite: 'date' },
+    { id: 'bilans', famille: 'Capacité', libelle: 'Bilans financiers des trois dernières années', bloquant: false },
+    { id: 'ca', famille: 'Capacité', libelle: 'Chiffre d\'affaires des trois dernières années', bloquant: false },
+    { id: 'references', famille: 'Capacité', libelle: 'Références de projets similaires', bloquant: true },
+    { id: 'bonne_exec', famille: 'Capacité', libelle: 'Attestations de bonne exécution', bloquant: false },
+    { id: 'moyens_hum', famille: 'Capacité', libelle: 'Moyens humains : liste du personnel, CV et diplômes', bloquant: false },
+    { id: 'moyens_mat', famille: 'Capacité', libelle: 'Moyens matériels : liste, cartes grises, justificatifs', bloquant: false },
+    { id: 'qualification', famille: 'Capacité', libelle: 'Certificat de qualification et de classification professionnelles', bloquant: true, validite: 'date', types: ['travaux'] },
+    { id: 'agrement', famille: 'Capacité', libelle: 'Agréments / autorisations propres à l\'activité', bloquant: false, validite: 'date' },
+    { id: 'lettre_sout', famille: 'Offre technique', libelle: 'Lettre de soumission (offre technique) signée et cachetée', bloquant: true },
+    { id: 'memoire', famille: 'Offre technique', libelle: 'Mémoire technique justificatif complet', bloquant: true },
+    { id: 'planning', famille: 'Offre technique', libelle: 'Planning / délai d\'exécution', bloquant: false, types: ['travaux', 'services', 'etudes'] },
+    { id: 'fiches_tech', famille: 'Offre technique', libelle: 'Fiches techniques et échantillons demandés', bloquant: false, types: ['fournitures'] },
+    { id: 'cdc_signe', famille: 'Offre technique', libelle: 'Cahier des charges paraphé et portant « lu et accepté »', bloquant: true },
+    { id: 'visite', famille: 'Offre technique', libelle: 'Attestation de visite des lieux (si exigée)', bloquant: false },
+    { id: 'lettre_fin', famille: 'Offre financière', libelle: 'Lettre de soumission (offre financière) signée et cachetée', bloquant: true },
+    { id: 'bordereau', famille: 'Offre financière', libelle: 'Bordereau des prix unitaires (BPU) rempli et signé', bloquant: true },
+    { id: 'dqe', famille: 'Offre financière', libelle: 'Devis quantitatif et estimatif (DQE) rempli et signé', bloquant: true },
+    { id: 'caution', famille: 'Offre financière', libelle: 'Caution / garantie de soumission (si exigée)', bloquant: false },
+    { id: 'enveloppes', famille: 'Forme et dépôt', libelle: 'Trois enveloppes distinctes et cachetées, dans une enveloppe extérieure', bloquant: true },
+    { id: 'mention', famille: 'Forme et dépôt', libelle: 'Mention exacte sur l\'enveloppe extérieure (référence et objet, « à ne pas ouvrir »)', bloquant: true },
+    { id: 'exemplaires', famille: 'Forme et dépôt', libelle: 'Nombre d\'exemplaires demandé (original et copies)', bloquant: false },
+    { id: 'pagination', famille: 'Forme et dépôt', libelle: 'Pages numérotées et sommaire à jour', bloquant: false }
+  ];
+
+  /** Modèle applicable à un type de marché (pièces ajoutées par l'utilisateur comprises). */
+  function modelePour(type, perso) {
+    var base = MODELE.filter(function (p) { return !p.types || p.types.indexOf(type) >= 0; });
+    return base.concat((perso || []).filter(function (p) { return !p.types || p.types.indexOf(type) >= 0; }));
+  }
+
+  /* ───────────── Prix ───────────── */
+  function arrondi(x) { return Math.round((Number(x) + Number.EPSILON) * 100) / 100; }
+  /** lignes : [{ designation, unite, qte, pu }] → { ht, tva, ttc, incompletes } */
+  function totaux(lignes, tauxTva) {
+    var ht = 0, inc = 0, taux = tauxTva === undefined || tauxTva === '' || tauxTva === null ? 19 : Number(tauxTva);
+    (lignes || []).forEach(function (l) {
+      if (!String(l.designation || '').trim() && !(Number(l.qte) > 0) && !(Number(l.pu) > 0)) return;     // ligne vide
+      var q = Number(l.qte), p = Number(l.pu);
+      if (!(String(l.designation || '').trim()) || !isFinite(q) || q <= 0 || !isFinite(p) || p <= 0) inc++;
+      ht += arrondi((isFinite(q) ? q : 0) * (isFinite(p) ? p : 0));
+    });
+    ht = arrondi(ht);
+    var tva = arrondi(ht * taux / 100);
+    return { ht: ht, tva: tva, ttc: arrondi(ht + tva), taux: taux, incompletes: inc };
+  }
+
+  /* ───────────── Montant en lettres (français) ───────────── */
+  var U = ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'];
+  var D = ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante'];
+  function moins100(n, final) {
+    if (n < 20) return U[n];
+    var d = Math.floor(n / 10), u = n % 10;
+    if (d === 7 || d === 9) { var base = d === 7 ? 'soixante' : 'quatre-vingt'; var r = 10 + u; return base + (d === 7 && u === 1 ? ' et ' : '-') + U[r]; }
+    if (d === 8) return u === 0 ? 'quatre-vingt' + (final ? 's' : '') : 'quatre-vingt-' + U[u];
+    return D[d] + (u === 0 ? '' : (u === 1 ? ' et un' : '-' + U[u]));
+  }
+  function moins1000(n, final) {
+    var c = Math.floor(n / 100), r = n % 100, s = '';
+    if (c > 0) { s = (c > 1 ? U[c] + ' ' : '') + 'cent' + (c > 1 && r === 0 && final ? 's' : ''); }
+    if (r > 0) s += (s ? ' ' : '') + moins100(r, final);
+    return s;
+  }
+  function entierEnLettres(n) {
+    n = Math.floor(Math.abs(n));
+    if (n === 0) return 'zéro';
+    var parts = [], echelles = [[1e9, 'milliard'], [1e6, 'million']], reste = n, s;
+    echelles.forEach(function (e) {
+      var q = Math.floor(reste / e[0]);
+      if (q > 0) { parts.push(moins1000(q, false) + ' ' + e[1] + (q > 1 ? 's' : '')); reste -= q * e[0]; }
+    });
+    var mille = Math.floor(reste / 1000); reste = reste % 1000;
+    if (mille > 0) parts.push((mille === 1 ? '' : moins1000(mille, false) + ' ') + 'mille');
+    if (reste > 0) parts.push(moins1000(reste, true));
+    s = parts.join(' ');
+    return s;
+  }
+  /** 1234.5 → « mille deux cent trente-quatre dinars algériens et cinquante centimes » */
+  function montantEnLettres(x) {
+    var v = arrondi(x), ent = Math.floor(v), cts = Math.round((v - ent) * 100);
+    var s = entierEnLettres(ent) + (ent > 1 ? ' dinars algériens' : ' dinar algérien');
+    if (cts > 0) s += ' et ' + entierEnLettres(cts) + (cts > 1 ? ' centimes' : ' centime');
+    return s;
+  }
+  function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[-\s]+/g, ' ').replace(/\bet\b/g, ' ').replace(/\s+/g, ' ').replace(/\bdinars?( algeriens?)?\b/g, '').replace(/\bcentimes?\b/g, '').trim(); }
+  /** Les deux textes disent-ils le même montant ? (accents, tirets, pluriels de « dinar » ignorés) */
+  function memeMontantLettres(a, b) { return norm(a) === norm(b); }
+
+  /* ───────────── Contrôle « sans faute » ───────────── */
+  // Les messages gardent leur modèle (cle) et leurs valeurs (vars) pour pouvoir être traduits par l'interface.
+  function rendre(cle, vars) { return String(cle).replace(/\{(\w+)\}/g, function (m, k) { return vars && vars[k] !== undefined ? vars[k] : m; }); }
+  function msg(cle, vars) { return { message: rendre(cle, vars), cle: cle, vars: vars || {} }; }
+  /**
+   * soum : une soumission. Retourne { points, score, bloquants, avertissements, pret }.
+   * Chaque point : { id, famille, libelle, etat: 'ok'|'manquant'|'expire'|'corriger'|'na', bloquant, message }.
+   * `maintenant` (AAAA-MM-JJ) sert aux tests ; le dépôt est jugé à la date limite (cas le plus prudent).
+   */
+  function controler(soum, perso, maintenant) {
+    var now = maintenant || aujourdhui(), type = soum.type || 'travaux', coche = soum.check || {};
+    var depot = soum.dateLimite || '';
+    var points = [];
+    function ajoute(p) { points.push(p); }
+
+    modelePour(type, perso).forEach(function (m) {
+      var c = coche[m.id] || {}, etat, mm = null;
+      if (c.etat === 'na') { ajoute({ id: m.id, famille: m.famille, libelle: m.libelle, etat: 'na', bloquant: false, message: '' }); return; }
+      if (c.etat !== 'ok') { etat = 'manquant'; mm = msg('Pièce non prête.'); }
+      else {
+        etat = 'ok';
+        if (m.validite === 'date') {
+          if (!c.valide) { etat = 'corriger'; mm = msg('Saisir la date de fin de validité.'); }
+          else if (depot && jours(depot, c.valide) < 0) { etat = 'expire'; mm = msg('Expire le {v}, avant la date limite de dépôt ({d}).', { v: c.valide, d: depot }); }
+          else if (!depot && jours(now, c.valide) < 0) { etat = 'expire'; mm = msg('Expirée depuis le {v}.', { v: c.valide }); }
+        } else if (typeof m.validite === 'number') {
+          if (!c.emis) { etat = 'corriger'; mm = msg('Saisir la date d\'émission.'); }
+          else {
+            var limite = ajouterMois(c.emis, m.validite), ref = depot || now;
+            if (jours(ref, limite) < 0) { etat = 'expire'; mm = msg('Émise le {e} : a plus de {n} mois à la date de dépôt.', { e: c.emis, n: m.validite }); }
+          }
+        }
+      }
+      ajoute(Object.assign({ id: m.id, famille: m.famille, libelle: m.libelle, etat: etat, bloquant: !!m.bloquant && etat !== 'ok', message: '' }, mm || {}));
+    });
+
+    // Contrôles automatiques
+    var auto = 'Contrôles automatiques';
+    function auto_(id, libelle, ok, mm, bloquant) { ajoute(Object.assign({ id: id, famille: auto, libelle: libelle, etat: ok ? 'ok' : 'corriger', bloquant: !ok && !!bloquant, message: '' }, ok ? {} : mm)); }
+    auto_('a_date', 'Date limite de dépôt renseignée', !!soum.dateLimite, msg('Renseigner la date limite de dépôt.'), true);
+    if (soum.dateLimite) {
+      var reste = jours(now, soum.dateLimite);
+      auto_('a_delai', 'Date limite non dépassée', reste >= 0, msg('La date limite est dépassée de {n} jour(s).', { n: -reste }), true);
+    }
+    if (soum.caution) auto_('a_caution', 'Caution de soumission fournie (exigée par l\'appel d\'offres)', (coche.caution || {}).etat === 'ok', msg('Une caution est exigée : la cocher dans la liste ou obtenir l\'original.'), true);
+    if (soum.visite) auto_('a_visite', 'Visite des lieux effectuée (obligatoire)', (coche.visite || {}).etat === 'ok', msg('La visite est obligatoire : joindre l\'attestation.'), true);
+    var t = totaux(soum.lignes, soum.tva);
+    var nonVides = (soum.lignes || []).some(function (l) { return String(l.designation || '').trim() || Number(l.qte) > 0 || Number(l.pu) > 0; });
+    auto_('a_lignes', 'Bordereau des prix : aucune ligne incomplète', nonVides && t.incompletes === 0, nonVides ? msg('{n} ligne(s) sans désignation, quantité ou prix.', { n: t.incompletes }) : msg('Le bordereau est vide.'), true);
+    auto_('a_total', 'Montant total de l\'offre supérieur à zéro', t.ttc > 0, msg('Le total de l\'offre est nul.'), true);
+    if (soum.totalLettres || t.ttc > 0) {
+      var okL = !!soum.totalLettres && memeMontantLettres(soum.totalLettres, montantEnLettres(t.ttc));
+      auto_('a_lettres', 'Montant en lettres identique au montant en chiffres', okL, soum.totalLettres ? msg('Le montant en lettres ne correspond pas au total TTC calculé : {l}.', { l: montantEnLettres(t.ttc) }) : msg('Saisir le montant en lettres (total TTC).'), true);
+    }
+    if (soum.montantHT !== undefined && soum.montantHT !== '' && t.ht > 0) {
+      auto_('a_coherence', 'Montant HT de la fiche identique au bordereau', Math.abs(Number(soum.montantHT) - t.ht) < 0.01, msg('La fiche indique {a} DA HT, le bordereau donne {b} DA.', { a: soum.montantHT, b: t.ht }), false);
+    }
+
+    var utiles = points.filter(function (p) { return p.etat !== 'na'; });
+    var ok = utiles.filter(function (p) { return p.etat === 'ok'; }).length;
+    var bloq = points.filter(function (p) { return p.bloquant; });
+    var avert = points.filter(function (p) { return !p.bloquant && p.etat !== 'ok' && p.etat !== 'na'; });
+    return { points: points, score: utiles.length ? Math.round(100 * ok / utiles.length) : 0, bloquants: bloq, avertissements: avert, pret: bloq.length === 0, totaux: t };
+  }
+
+  /* ───────────── Alertes de délai ───────────── */
+  /** Jours restants avant la date limite ; { jours, niveau: 'depasse'|'urgent'|'proche'|'ok'|'' } */
+  function echeance(dateLimite, maintenant) {
+    var j = jours(maintenant || aujourdhui(), dateLimite);
+    if (j === null) return { jours: null, niveau: '' };
+    return { jours: j, niveau: j < 0 ? 'depasse' : j <= 3 ? 'urgent' : j <= 10 ? 'proche' : 'ok' };
+  }
+  /** Fin du délai de recours (indicatif : 10 jours après la publication de l'attribution provisoire). */
+  function finRecours(datePublication) { return datePublication ? ajouterJours(datePublication, 10) : ''; }
+
+  /* ───────────── Statistiques ───────────── */
+  function compte(rows, cle) { var o = {}; rows.forEach(function (r) { var k = r[cle] || ''; o[k] = (o[k] || 0) + 1; }); return o; }
+  function somme(rows, cle) { return rows.reduce(function (s, r) { var v = Number(r[cle]); return s + (isFinite(v) ? v : 0); }, 0); }
+
+  /** Logiciel A. */
+  function statsCahiers(rows, maintenant) {
+    var now = maintenant || aujourdhui();
+    var enCours = rows.filter(function (r) { return !clos(STATUTS_CDC, r.statut); });
+    var retard = rows.filter(function (r) { return ['publie', 'questions'].indexOf(r.statut) >= 0 && r.dateLimite && jours(now, r.dateLimite) < 0; });
+    var ouvertureProche = rows.filter(function (r) { var j = jours(now, r.dateLimite); return ['publie', 'questions', 'offres'].indexOf(r.statut) >= 0 && j !== null && j >= 0 && j <= 7; });
+    var delais = rows.map(function (r) { return jours(r.dateCreation, r.datePublication); }).filter(function (j) { return j !== null && j >= 0; });
+    var decides = rows.filter(function (r) { return r.statut === 'attribue' || r.statut === 'infructueux'; });
+    var avecOffres = rows.filter(function (r) { return Number(r.offresRecues) > 0; });
+    var parResp = {};
+    rows.forEach(function (r) {
+      var k = r.responsable || '—', o = parResp[k] || (parResp[k] = { total: 0, attribues: 0, retard: 0, montant: 0 });
+      o.total++; if (r.statut === 'attribue') { o.attribues++; o.montant += Number(r.montantAttribue) || 0; }
+    });
+    retard.forEach(function (r) { var k = r.responsable || '—'; if (parResp[k]) parResp[k].retard++; });
+    return {
+      total: rows.length, enCours: enCours.length, parStatut: compte(rows, 'statut'), parType: compte(rows, 'type'),
+      retard: retard, ouvertureProche: ouvertureProche,
+      delaiMoyenPublication: delais.length ? Math.round(delais.reduce(function (a, b) { return a + b; }, 0) / delais.length) : null,
+      montantEstime: somme(rows, 'montantEstime'), montantAttribue: somme(rows.filter(function (r) { return r.statut === 'attribue'; }), 'montantAttribue'),
+      tauxInfructueux: decides.length ? Math.round(100 * rows.filter(function (r) { return r.statut === 'infructueux'; }).length / decides.length) : null,
+      offresMoyennes: avecOffres.length ? Math.round(10 * somme(avecOffres, 'offresRecues') / avecOffres.length) / 10 : null,
+      parResponsable: parResp,
+      parMois: parMois(rows, 'dateCreation')
+    };
+  }
+
+  function parMois(rows, cle) {
+    var o = {}; rows.forEach(function (r) { var d = r[cle]; if (d && d.length >= 7) o[d.slice(0, 7)] = (o[d.slice(0, 7)] || 0) + 1; });
+    return Object.keys(o).sort().map(function (k) { return { mois: k, n: o[k] }; });
+  }
+
+  /** Logiciel B. */
+  function statsOffres(rows, maintenant) {
+    var now = maintenant || aujourdhui();
+    var enCours = rows.filter(function (r) { return !clos(STATUTS_OFFRE, r.statut); });
+    var deposees = rows.filter(function (r) { return ['depose', 'evaluation', 'gagne', 'perdu', 'rejete'].indexOf(r.statut) >= 0; });
+    var gagnees = rows.filter(function (r) { return r.statut === 'gagne'; });
+    var semaine = rows.filter(function (r) { var j = jours(now, r.dateLimite); return ['repere', 'preparation', 'controle', 'pret'].indexOf(r.statut) >= 0 && j !== null && j >= 0 && j <= 7; })
+      .sort(function (a, b) { return String(a.dateLimite).localeCompare(String(b.dateLimite)); });
+    var depasses = rows.filter(function (r) { var j = jours(now, r.dateLimite); return ['repere', 'preparation', 'controle', 'pret'].indexOf(r.statut) >= 0 && j !== null && j < 0; });
+    var motifs = {}; rows.filter(function (r) { return (r.statut === 'rejete' || r.statut === 'perdu') && r.motifRejet; }).forEach(function (r) { motifs[r.motifRejet] = (motifs[r.motifRejet] || 0) + 1; });
+    var recours = rows.filter(function (r) { var f = finRecours(r.datePubAttribution); return (r.statut === 'perdu' || r.statut === 'rejete') && f && jours(now, f) >= 0; });
+    var prep = rows.map(function (r) { return jours(r.dateCreation, r.dateDepose); }).filter(function (j) { return j !== null && j >= 0; });
+    return {
+      total: rows.length, enCours: enCours.length, parStatut: compte(rows, 'statut'), semaine: semaine, depasses: depasses, recours: recours,
+      deposees: deposees.length, gagnees: gagnees.length,
+      tauxReussite: deposees.length ? Math.round(100 * gagnees.length / deposees.length) : null,
+      montantGagne: somme(gagnees, 'montantHT'), montantEnJeu: somme(rows.filter(function (r) { return ['depose', 'evaluation'].indexOf(r.statut) >= 0; }), 'montantHT'),
+      motifs: motifs, delaiPreparation: prep.length ? Math.round(prep.reduce(function (a, b) { return a + b; }, 0) / prep.length) : null,
+      parMaitre: compte(rows, 'maitre'),
+      parMois: parMois(rows, 'dateLimite')
+    };
+  }
+
+  return {
+    aujourdhui: aujourdhui, jours: jours, ajouterJours: ajouterJours, ajouterMois: ajouterMois, parse: parse,
+    STATUTS_CDC: STATUTS_CDC, STATUTS_OFFRE: STATUTS_OFFRE, statut: statut, clos: clos, TYPES_MARCHE: TYPES_MARCHE,
+    FAMILLES: FAMILLES, MODELE: MODELE, modelePour: modelePour,
+    totaux: totaux, arrondi: arrondi, entierEnLettres: entierEnLettres, montantEnLettres: montantEnLettres, memeMontantLettres: memeMontantLettres,
+    controler: controler, echeance: echeance, finRecours: finRecours, statsCahiers: statsCahiers, statsOffres: statsOffres
+  };
+});
+
+</script>
+<script>
+/* store — données des deux logiciels.
+ * Quatre modes, choisis par APP_CONFIG.mode (fichier config.js de chaque application) :
+ *   local : tout dans le navigateur (démo, hors ligne) ;
+ *   http  : navigateur + Google Sheets par l'adresse /exec réglée dans Réglages (serveur/Code.gs, clé d'accès) ;
+ *   gas   : application servie par Apps Script (google.script.run), comptes et rôles gérés par le serveur ;
+ *   php   : application servie par PHP + MySQL (api.php), session par cookie, comptes et rôles gérés par le serveur.
+ * Dans les modes gas et php, le serveur fait foi : le navigateur n'en garde qu'une copie. */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.Store = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  function nouvelId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  /**
+   * options : { prefix, tables: ['cahiers', …], config: { mode, api }, stockage, fetch, gas (google.script.run) }
+   */
+  function creer(options) {
+    var prefix = options.prefix, tables = options.tables, config = options.config || {};
+    var mem = {};                                     // repli si localStorage est indisponible
+    var ls = options.stockage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    var ss = options.session || (typeof sessionStorage !== 'undefined' ? sessionStorage : null);
+    var http = options.fetch || (typeof fetch !== 'undefined' ? fetch.bind(root_()) : null);
+    var ecouteurs = [], file = Promise.resolve(), etat = { mode: 'local', erreur: '', derniere: '', utilisateur: null };
+
+    function root_() { return typeof self !== 'undefined' ? self : globalThis; }
+    function lire(cle) { try { var v = ls ? ls.getItem(prefix + ':' + cle) : mem[cle]; return v ? JSON.parse(v) : null; } catch (e) { return null; } }
+    function ecrire(cle, val) { try { if (ls) ls.setItem(prefix + ':' + cle, JSON.stringify(val)); else mem[cle] = JSON.stringify(val); } catch (e) { mem[cle] = JSON.stringify(val); } }
+    function jeton(v) { try { if (v === undefined) return (ss ? ss.getItem(prefix + ':jeton') : mem.jeton) || ''; if (ss) { if (v) ss.setItem(prefix + ':jeton', v); else ss.removeItem(prefix + ':jeton'); } else mem.jeton = v; } catch (e) { mem.jeton = v; } return v; }
+    function prevenir() { ecouteurs.forEach(function (f) { try { f(); } catch (e) { /* ignore */ } }); }
+
+    function liste(table) { return lire('t_' + table) || []; }
+    function get(table, id) { var l = liste(table); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
+
+    /* ── mode et connexion ── */
+    function connexion() { return lire('connexion') || { url: '', cle: '' }; }
+    function fixerConnexion(c) { ecrire('connexion', { url: String(c.url || '').trim(), cle: String(c.cle || '').trim() }); }
+    function mode() { return config.mode === 'gas' || config.mode === 'php' ? config.mode : (connexion().url ? 'http' : 'local'); }
+    function integre() { return mode() === 'gas' || mode() === 'php'; }
+    function actif() { return mode() !== 'local'; }
+
+    /** Rôle courant : admin / editeur / lecteur (admin hors serveur : l'utilisateur est seul). */
+    function role() { return integre() ? (etat.utilisateur ? etat.utilisateur.role : '') : 'admin'; }
+    function peutEcrire(table) { var r = role(); return r === 'admin' || (r === 'editeur' && table !== 'reglages'); }
+
+    /* ── transport ── */
+    function transport(corps) {
+      var m = mode();
+      if (m === 'gas') {
+        var run = options.gas || (root_().google && root_().google.script && root_().google.script.run);
+        if (!run) return Promise.reject(new Error('Apps Script indisponible'));
+        corps.jeton = jeton();
+        return new Promise(function (ok, ko) { run.withSuccessHandler(function (r) { ok(typeof r === 'string' ? JSON.parse(r) : r); }).withFailureHandler(function (e) { ko(new Error(e && e.message || String(e))); }).api(JSON.stringify(corps)); });
+      }
+      if (!http) return Promise.reject(new Error('Réseau indisponible'));
+      if (m === 'php') {
+        return http(config.api || 'api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'fetch' }, body: JSON.stringify(corps) })
+          .then(function (r) { return r.json(); });
+      }
+      var c = connexion(); if (!c.url) return Promise.resolve(null);
+      corps.cle = c.cle;
+      return http(c.url, { method: 'POST', body: JSON.stringify(corps), redirect: 'follow' }).then(function (r) { return r.json(); });
+    }
+    function appeler(corps) {
+      if (!actif()) return Promise.resolve(null);
+      return transport(corps).then(function (j) {
+        if (j && j.erreur) { var e = new Error(j.erreur); e.code = j.code; e.premier = !!j.premier; throw e; }
+        etat.mode = 'sync'; etat.erreur = ''; etat.derniere = new Date().toISOString(); return j;
+      }).catch(function (e) { if (e.code === 401) etat.mode = 'deconnecte'; else { etat.mode = 'erreur'; etat.erreur = e.message || String(e); } throw e; });
+    }
+    function envoyer(corps) { if (!actif()) return; file = file.then(function () { return appeler(corps); }).catch(function () { prevenir(); /* l'état « erreur » est visible dans l'application */ }); }
+
+    /* ── lecture / écriture ── */
+    function sauver(table, ligne) {
+      var l = liste(table), r = Object.assign({}, ligne);
+      if (!r.id) r.id = nouvelId();
+      r.maj = new Date().toISOString();
+      var i = -1; l.forEach(function (x, k) { if (x.id === r.id) i = k; });
+      if (i >= 0) l[i] = r; else l.push(r);
+      ecrire('t_' + table, l); envoyer({ action: 'save', table: table, ligne: r }); prevenir();
+      return r;
+    }
+    function supprimer(table, id) {
+      ecrire('t_' + table, liste(table).filter(function (x) { return x.id !== id; }));
+      envoyer({ action: 'remove', table: table, id: id }); prevenir();
+    }
+    function remplacer(table, lignes, sansEnvoi) {
+      ecrire('t_' + table, lignes);
+      if (!sansEnvoi) envoyer({ action: 'replace', table: table, lignes: lignes });
+      prevenir();
+    }
+
+    /** Réglages partagés (une ligne `config` par table `reglages`). */
+    function reglages() { return get('reglages', 'config') || { id: 'config' }; }
+    function fixerReglages(patch) { return sauver('reglages', Object.assign({}, reglages(), patch)); }
+
+    /* ── comptes (modes gas et php) ── */
+    /** Qui suis-je ? { email, nom, role } ; rejette avec code 401 si la connexion est nécessaire (et `premier` si aucun compte n'existe). */
+    function moi() {
+      if (!integre()) return Promise.resolve({ email: '', nom: '', role: 'admin' });
+      return appeler({ action: 'me' }).then(function (r) { etat.utilisateur = r.utilisateur; etat.version = r.version; etat.appNom = r.app; return r; });
+    }
+    function ouvrirSession(email, mdp, code) {
+      return appeler({ action: code ? 'installer' : 'login', email: email, mot_de_passe: mdp, code: code }).then(function (r) { if (r.jeton) jeton(r.jeton); etat.utilisateur = r.utilisateur; return r; });
+    }
+    function fermerSession() { return appeler({ action: 'logout' }).catch(function () { /* déjà fermée */ }).then(function () { jeton(''); etat.utilisateur = null; tables.forEach(function (t) { ecrire('t_' + t, []); }); }); }
+    function utilisateurs() { return appeler({ action: 'users_list' }).then(function (r) { return r.utilisateurs || []; }); }
+    function sauverUtilisateur(u) { return appeler({ action: 'user_save', utilisateur: u }); }
+    function supprimerUtilisateur(email) { return appeler({ action: 'user_remove', email: email }); }
+    function changerMotDePasse(ancien, nouveau) { return appeler({ action: 'password', ancien: ancien, nouveau: nouveau }); }
+
+    /** Tire les données du serveur. Mode http : si le serveur est vide, y pousse les données locales. Modes gas/php : le serveur fait foi. */
+    function synchroniser() {
+      if (!actif()) return Promise.resolve({ mode: 'local' });
+      var debut = integre() ? moi() : appeler({ action: 'ping' }).then(function (p) { etat.version = p && p.version; return p; });
+      return debut.then(function () {
+        return tables.reduce(function (suite, t) {
+          return suite.then(function () {
+            return appeler({ action: 'list', table: t }).then(function (r) {
+              var distant = (r && r.lignes) || [];
+              if (distant.length || integre()) remplacer(t, distant, true);
+              else if (liste(t).length) return appeler({ action: 'replace', table: t, lignes: liste(t) });
+            });
+          });
+        }, Promise.resolve());
+      }).then(function () { return { mode: 'sync', version: etat.version }; });
+    }
+
+    function exporter() { var o = {}; tables.forEach(function (t) { o[t] = liste(t); }); return { prefix: prefix, date: new Date().toISOString(), tables: o }; }
+    function importer(obj) { if (!obj || !obj.tables) throw new Error('Fichier non reconnu'); tables.forEach(function (t) { if (Array.isArray(obj.tables[t])) remplacer(t, obj.tables[t]); }); }
+    function vide() { return tables.every(function (t) { return liste(t).length === 0; }); }
+
+    return {
+      liste: liste, get: get, sauver: sauver, supprimer: supprimer, remplacer: remplacer, reglages: reglages, fixerReglages: fixerReglages,
+      connexion: connexion, fixerConnexion: fixerConnexion, actif: actif, mode: mode, integre: integre, role: role, peutEcrire: peutEcrire,
+      moi: moi, ouvrirSession: ouvrirSession, fermerSession: fermerSession, utilisateurs: utilisateurs, sauverUtilisateur: sauverUtilisateur, supprimerUtilisateur: supprimerUtilisateur, changerMotDePasse: changerMotDePasse,
+      synchroniser: synchroniser, exporter: exporter, importer: importer, vide: vide,
+      surChangement: function (f) { ecouteurs.push(f); }, etat: function () { return etat; }, nouvelId: nouvelId, tables: tables
+    };
+  }
+
+  return { creer: creer, nouvelId: nouvelId };
+});
+
+</script>
+<script>
+/* ui — petites fonctions d'interface communes aux deux logiciels (sans dépendance). */
+(function (root) {
+  'use strict';
+  var t = function (s, v) { return root.I18n ? root.I18n.t(s, v) : s; };
+
+  /** h('div', { class: 'carte', onclick: fn }, enfant, 'texte', …) */
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v;
+      else if (k === 'value') el.value = v;
+      else if (k === 'checked' || k === 'selected' || k === 'disabled') el[k] = !!v;
+      else el.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) ajoute(el, arguments[i]);
+    return el;
+  }
+  function ajoute(el, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) c.forEach(function (x) { ajoute(el, x); });
+    else el.appendChild(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  function vider(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+
+  /* ── Formats ── */
+  function date(s) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : ''; }
+  function montant(x, avecUnite) {
+    if (x === '' || x === null || x === undefined || !isFinite(Number(x))) return '';
+    var n = Number(x), s = n.toFixed(2).replace(/\.00$/, '').replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    if (/\./.test(s)) s = s.replace(/^(-?\d[\d ]*)\.(\d+)$/, function (m, a, b) { return a + ',' + b; });
+    return avecUnite === false ? s : s + ' ' + t('DA');
+  }
+  function nombre(x) { return montant(x, false); }
+
+  /* ── Pastilles et tuiles ── */
+  function badge(texte, ton) { return h('span', { class: 'badge t-' + (ton || 'gris') }, texte); }
+  function tuile(libelle, valeur, sous, ton) {
+    return h('div', { class: 'tuile ' + (ton || '') }, h('div', { class: 'v' }, valeur), h('div', { class: 'l' }, libelle), sous ? h('div', { class: 's' }, sous) : null);
+  }
+  /** données : [{ label, n, ton? }] */
+  function barres(donnees) {
+    var max = Math.max.apply(null, [1].concat(donnees.map(function (d) { return d.n; })));
+    if (!donnees.length) return h('div', { class: 'vide' }, t('Aucune donnée'));
+    return h('div', null, donnees.map(function (d) {
+      return h('div', { class: 'barre-l' }, h('span', { title: d.label }, d.label),
+        h('div', { class: 'piste' }, h('div', { class: 'rempl', style: 'width:' + Math.round(100 * d.n / max) + '%' })), h('span', { class: 'n' }, d.n));
+    }));
+  }
+  function courbeMois(serie) {
+    if (!serie.length) return h('div', { class: 'vide' }, t('Aucune donnée'));
+    var max = Math.max.apply(null, serie.map(function (s) { return s.n; }));
+    return h('div', { class: 'mois' }, serie.slice(-12).map(function (s) {
+      return h('div', { title: s.mois + ' : ' + s.n }, h('b', null, s.n), h('i', { style: 'height:' + Math.max(3, Math.round(80 * s.n / max)) + 'px' }), s.mois.slice(5) + '/' + s.mois.slice(2, 4));
+    }));
+  }
+
+  /* ── Champs de formulaire ── */
+  /** champ({ nom, label, type, options:[[val,libelle]], valeur, aide, requis, pas }) → <label> */
+  function champ(o) {
+    var ctrl, v = o.valeur === undefined || o.valeur === null ? '' : o.valeur;
+    if (o.type === 'select') ctrl = h('select', { name: o.nom }, (o.options || []).map(function (op) { return h('option', { value: op[0], selected: String(op[0]) === String(v) }, op[1]); }));
+    else if (o.type === 'textarea') ctrl = h('textarea', { name: o.nom, value: v });
+    else if (o.type === 'checkbox') return h('label', { class: 'champ', style: 'flex-direction:row;align-items:center;gap:8px' }, h('input', { type: 'checkbox', name: o.nom, checked: !!v }), h('span', null, o.label));
+    else ctrl = h('input', { type: o.type || 'text', name: o.nom, value: v, step: o.pas, min: o.min, required: o.requis, placeholder: o.placeholder, list: o.liste });
+    return h('label', { class: 'champ' + (o.large ? ' plein' : '') }, h('span', null, o.label + (o.requis ? ' *' : '')), ctrl, o.aide ? h('span', { class: 'aide' }, o.aide) : null);
+  }
+  /** Lit un formulaire/conteneur : { nom: valeur } (cases à cocher = booléen, nombres = nombre). */
+  function lire(racine) {
+    var o = {};
+    Array.prototype.forEach.call(racine.querySelectorAll('[name]'), function (el) {
+      if (el.type === 'checkbox') o[el.name] = el.checked;
+      else if (el.type === 'number') o[el.name] = el.value === '' ? '' : Number(el.value);
+      else o[el.name] = el.value;
+    });
+    return o;
+  }
+
+  /* ── Fenêtres ── */
+  function modale(titre, contenu, boutons) {
+    var fond = h('div', { class: 'fond', role: 'dialog', 'aria-modal': 'true' });
+    function fermer() { if (fond.parentNode) fond.parentNode.removeChild(fond); }
+    var pied = h('div', { class: 'pied' }, (boutons || [{ label: t('Fermer') }]).map(function (b) {
+      return h('button', { class: 'btn ' + (b.classe || ''), type: 'button', onclick: function () { if (!b.action || b.action(fond) !== false) fermer(); } }, b.label);
+    }));
+    fond.appendChild(h('div', { class: 'modale' }, h('h2', null, titre), contenu, pied));
+    fond.addEventListener('click', function (e) { if (e.target === fond) fermer(); });
+    document.body.appendChild(fond);
+    var premier = fond.querySelector('input,select,textarea,button'); if (premier) premier.focus();
+    return { fermer: fermer, el: fond };
+  }
+  function confirmer(question, ok, libelle) { modale(t('Confirmation'), h('p', null, question), [{ label: t('Annuler') }, { label: libelle || t('Confirmer'), classe: 'primaire', action: function () { ok(); } }]); }
+  function toast(msg) { var e = h('div', { class: 'toast', role: 'status' }, msg); document.body.appendChild(e); setTimeout(function () { if (e.parentNode) e.parentNode.removeChild(e); }, 2600); }
+
+  /* ── Fichiers ── */
+  function telecharger(nom, texte, mime) {
+    var blob = new Blob(['﻿' + texte], { type: (mime || 'text/plain') + ';charset=utf-8' }), a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  function csv(colonnes, lignes) {
+    function cel(v) { v = v === null || v === undefined ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+    return [colonnes.map(function (c) { return cel(c.label); }).join(';')].concat(lignes.map(function (l) { return colonnes.map(function (c) { return cel(typeof c.val === 'function' ? c.val(l) : l[c.cle]); }).join(';'); })).join('\r\n');
+  }
+  function lireTexte(fichier) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(String(r.result)); }; r.onerror = rej; r.readAsText(fichier); }); }
+
+  /* ── Blocs de Réglages communs ── */
+  function blocConnexion(store, apres) {
+    if (store.integre()) return h('div', { class: 'carte' }, h('h2', null, t('Serveur et synchronisation')), h('p', null, store.mode() === 'gas' ? t('Cette application est servie par Apps Script : les données sont dans votre classeur Google Sheets.') : t('Cette application est servie par PHP : les données sont dans la base MySQL du serveur.')),
+      h('div', { class: 'outils' }, h('button', { class: 'btn', onclick: function () { store.synchroniser().then(function () { toast(t('Synchronisé')); if (apres) apres(); }).catch(function (e) { toast(message(e)); }); } }, t('Relire les données depuis le serveur'))));
+    var c = store.connexion(), etat = h('div', { class: 'aide' });
+    var zone = h('div', { class: 'grille gform' },
+      champ({ nom: 'url', label: t('Adresse du serveur (Apps Script, …/exec)'), valeur: c.url, large: true, aide: t('Laisser vide pour travailler uniquement dans ce navigateur (mode démo).') }),
+      champ({ nom: 'cle', label: t('Clé d\'accès'), valeur: c.cle, type: 'password' }));
+    function enregistrer() { store.fixerConnexion(lire(zone)); }
+    return h('div', { class: 'carte' }, h('h2', null, t('Serveur et synchronisation')), zone,
+      h('div', { class: 'outils', style: 'margin-top:10px' },
+        h('button', { class: 'btn primaire', onclick: function () {
+          enregistrer(); etat.textContent = t('Connexion…');
+          store.synchroniser().then(function (r) { etat.textContent = r.mode === 'sync' ? t('Synchronisé avec le serveur (v{v}).', { v: r.version || '?' }) : t('Mode local (aucun serveur).'); if (apres) apres(); })
+            .catch(function (e) { etat.textContent = t('Échec : {m}', { m: e.message }); });
+        } }, t('Enregistrer et synchroniser')), etat));
+  }
+  function blocSauvegarde(store, nomFichier, apres) {
+    var f = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: function (e) {
+      var fic = e.target.files[0]; if (!fic) return;
+      lireTexte(fic).then(function (txt) { store.importer(JSON.parse(txt)); toast(t('Données importées.')); if (apres) apres(); }).catch(function (er) { toast(t('Échec : {m}', { m: er.message })); });
+    } });
+    return h('div', { class: 'carte' }, h('h2', null, t('Sauvegarde')),
+      h('p', { class: 'aide' }, t('Exportez régulièrement une copie de vos données.')),
+      h('div', { class: 'outils' },
+        h('button', { class: 'btn', onclick: function () { telecharger(nomFichier + '-' + new Date().toISOString().slice(0, 10) + '.json', JSON.stringify(store.exporter(), null, 1), 'application/json'); } }, t('Exporter (JSON)')),
+        h('button', { class: 'btn', onclick: function () { f.click(); } }, t('Importer')), f));
+  }
+
+
+  /* ── Comptes (modes serveur) ── */
+  var ROLES = [['admin', 'Administrateur'], ['editeur', 'Éditeur'], ['lecteur', 'Lecteur']];
+  function message(e) { return t(e && e.message ? e.message : String(e)); }
+
+  function modaleMotDePasse(store) {
+    var f = h('div', { class: 'grille' }, champ({ nom: 'ancien', label: t('Mot de passe actuel'), type: 'password' }), champ({ nom: 'nouveau', label: t('Nouveau mot de passe'), type: 'password', aide: t('8 caractères au moins.') }));
+    modale(t('Changer mon mot de passe'), f, [{ label: t('Annuler') }, { label: t('Enregistrer'), classe: 'primaire', action: function () {
+      var v = lire(f); store.changerMotDePasse(v.ancien, v.nouveau).then(function () { toast(t('Mot de passe modifié.')); }).catch(function (e) { toast(message(e)); });
+    } }]);
+  }
+
+  /** Gestion des comptes : réservée à l'administrateur, uniquement avec un serveur (Apps Script ou PHP). */
+  function blocComptes(store) {
+    var zone = h('div'), carte = h('div', { class: 'carte' }, h('h2', null, t('Comptes et rôles')),
+      h('p', { class: 'aide' }, t('Administrateur : tout. Éditeur : saisit et modifie les données. Lecteur : consulte seulement.')), zone);
+    function dessiner() {
+      store.utilisateurs().then(function (liste) {
+        vider(zone);
+        zone.appendChild(h('div', { class: 'defile' }, h('table', null,
+          h('thead', null, h('tr', null, [t('Adresse e-mail'), t('Nom'), t('Rôle'), t('Dernière connexion'), ''].map(function (x) { return h('th', null, x); }))),
+          h('tbody', null, liste.map(function (u) {
+            return h('tr', null, h('td', null, u.email), h('td', null, u.nom || ''),
+              h('td', null, h('select', { 'aria-label': t('Rôle'), onchange: function (e) { store.sauverUtilisateur({ email: u.email, nom: u.nom, role: e.target.value }).then(function () { toast(t('Enregistré.')); }).catch(function (er) { toast(message(er)); dessiner(); }); } },
+                ROLES.map(function (r) { return h('option', { value: r[0], selected: r[0] === u.role }, t(r[1])); }))),
+              h('td', null, u.derniere ? String(u.derniere).replace('T', ' ').slice(0, 16) : '—'),
+              h('td', null, h('button', { class: 'btn petit', onclick: function () {
+                var f = h('div', null, champ({ nom: 'mot_de_passe', label: t('Nouveau mot de passe'), type: 'password', aide: t('8 caractères au moins.') }));
+                modale(t('Nouveau mot de passe pour {e}', { e: u.email }), f, [{ label: t('Annuler') }, { label: t('Enregistrer'), classe: 'primaire', action: function () {
+                  store.sauverUtilisateur({ email: u.email, nom: u.nom, role: u.role, mot_de_passe: lire(f).mot_de_passe }).then(function () { toast(t('Mot de passe modifié.')); }).catch(function (er) { toast(message(er)); }); } }]);
+              } }, t('Mot de passe')), ' ', h('button', { class: 'btn petit danger', onclick: function () {
+                confirmer(t('Supprimer le compte {e} ?', { e: u.email }), function () { store.supprimerUtilisateur(u.email).then(dessiner).catch(function (er) { toast(message(er)); }); }, t('Supprimer'));
+              } }, t('Supprimer'))));
+          })))));
+        var f = h('div', { class: 'grille gform', style: 'margin-top:12px' }, champ({ nom: 'email', label: t('Adresse e-mail'), type: 'email' }), champ({ nom: 'nom', label: t('Nom'), type: 'text' }),
+          champ({ nom: 'role', label: t('Rôle'), type: 'select', valeur: 'editeur', options: ROLES.map(function (r) { return [r[0], t(r[1])]; }) }), champ({ nom: 'mot_de_passe', label: t('Mot de passe provisoire'), type: 'password', aide: t('8 caractères au moins.') }));
+        zone.appendChild(f);
+        zone.appendChild(h('div', { class: 'outils', style: 'margin-top:10px' }, h('button', { class: 'btn primaire', onclick: function () {
+          store.sauverUtilisateur(lire(f)).then(function () { toast(t('Compte créé.')); dessiner(); }).catch(function (er) { toast(message(er)); });
+        } }, t('Créer le compte'))));
+      }).catch(function (er) { vider(zone); zone.appendChild(h('div', { class: 'alerte rouge' }, message(er))); });
+    }
+    dessiner();
+    return carte;
+  }
+
+  root.UI = { h: h, vider: vider, date: date, montant: montant, nombre: nombre, badge: badge, tuile: tuile, barres: barres, courbeMois: courbeMois, champ: champ, lire: lire,
+    modale: modale, confirmer: confirmer, toast: toast, telecharger: telecharger, csv: csv, lireTexte: lireTexte, blocConnexion: blocConnexion, blocSauvegarde: blocSauvegarde, blocComptes: blocComptes, modaleMotDePasse: modaleMotDePasse, message: message };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* shell — squelette commun : connexion et rôles, en-tête et menu, routeur, aide, langue, pied de page (basdepage), bouton Installer (boutoninstaller). */
+(function (root) {
+  'use strict';
+  var h = root.UI.h, t = root.I18n.t;
+
+  /**
+   * options : { nom, version, cle, store, menu: [[chemin, libelle, 'admin'?]], routes: { '/chemin': function (ctx) {…} }, defaut,
+   *             aide: { '/chemin': 'idGuide' }, demo: bool }
+   * ctx : { el, param, aller(chemin), rendre(), t }
+   */
+  function demarrer(o) {
+    var elEntete = document.getElementById('entete'), elApp = document.getElementById('app'), actuel = { chemin: '', param: '' };
+    var cfg = root.APP_CONFIG || {}, store = o.store, etatSync = h('span', { class: 'sync' }), enMarche = false;
+
+    function lireHash() {
+      var m = /^#\/([^/?]*)(?:\/(.*))?$/.exec(location.hash || '');
+      return { chemin: '/' + (m ? m[1] : (o.defaut || '').slice(1)), param: m && m[2] ? decodeURIComponent(m[2]) : '' };
+    }
+    function aller(chemin, param) { location.hash = '#' + chemin + (param ? '/' + encodeURIComponent(param) : ''); }
+    function permis(m) { return !m[2] || (m[2] === 'ecriture' ? store.role() !== 'lecteur' : store.role() === m[2]); }
+    function menu() { return o.menu.filter(permis); }
+    function appliquerRole() { document.documentElement.setAttribute('data-role', store.role() || ''); }
+
+    function dessinerEntete() {
+      UI.vider(elEntete);
+      var u = store.etat().utilisateur, guide = (o.aide || {})[actuel.chemin] || '';
+      elEntete.appendChild(h('div', { class: 'entete-in' },
+        h('span', { class: 'marque' }, o.nom),
+        h('nav', { class: 'menu', 'aria-label': t('Navigation') }, menu().map(function (m) {
+          return h('a', { href: '#' + m[0], class: actuel.chemin === m[0] ? 'actif' : '' }, t(m[1]));
+        })),
+        h('div', { class: 'droite' }, etatSync,
+          u ? h('span', { class: 'utilisateur', title: u.email }, u.nom || u.email, ' ', UI.badge(t(NOMS_ROLES[u.role] || u.role), u.role === 'admin' ? 'bleu' : 'gris')) : null,
+          u ? h('button', { class: 'btn petit', onclick: function () { UI.modaleMotDePasse(store); } }, t('Mot de passe')) : null,
+          u ? h('button', { class: 'btn petit', onclick: function () { store.fermerSession().then(function () { location.reload(); }); } }, t('Déconnexion')) : null,
+          h('a', { class: 'aide-btn', href: '#/aide' + (guide ? '/' + guide : ''), title: t('Aide'), 'aria-label': t('Aide') }, '?'),
+          h('span', { id: 'barre' }))));
+      majSync();
+      if (root.BoutonInstaller && !store.integre()) root.BoutonInstaller.monter({ cible: '#barre', langue: root.I18n.langue(), serviceWorker: 'sw.js', t: t });
+    }
+    function majSync() {
+      var e = store.etat();
+      if (!store.actif()) { etatSync.textContent = o.demo ? t('Démonstration') : t('Mode local'); etatSync.className = 'sync'; return; }
+      etatSync.textContent = e.mode === 'erreur' ? t('Serveur injoignable') : e.mode === 'sync' ? t('Synchronisé') : e.mode === 'deconnecte' ? t('Non connecté') : t('Connexion…');
+      etatSync.className = 'sync' + (e.mode === 'erreur' ? ' erreur' : '');
+      etatSync.title = e.erreur || '';
+    }
+
+    function rendre() {
+      if (!enMarche) return;
+      actuel = lireHash();
+      var route = o.routes[actuel.chemin] || o.routes[o.defaut];
+      var entree = o.menu.filter(function (m) { return m[0] === actuel.chemin; })[0];
+      document.title = o.nom + ' — ' + t(entree ? entree[1] : 'Aide');
+      dessinerEntete();
+      UI.vider(elApp);
+      if (o.demo) elApp.appendChild(h('div', { class: 'alerte' }, h('b', null, t('Démonstration')), ' — ', t('données fictives, enregistrées uniquement dans ce navigateur.')));
+      if (entree && !permis(entree)) { elApp.appendChild(h('div', { class: 'carte vide' }, t(entree && entree[2] === 'ecriture' ? 'Accès en lecture seule : modification refusée.' : 'Réservé à l\'administrateur.'))); return; }
+      route({ el: elApp, param: actuel.param, aller: aller, rendre: rendre, t: t });
+      window.scrollTo(0, 0);
+    }
+
+    /* ── connexion (modes serveur) ── */
+    function ecranConnexion(premier) {
+      UI.vider(elEntete); UI.vider(elApp);
+      elEntete.appendChild(h('div', { class: 'entete-in' }, h('span', { class: 'marque' }, o.nom)));
+      var erreur = h('div', { class: 'alerte rouge', style: 'display:none', role: 'alert' });
+      var form = h('form', { class: 'grille', novalidate: true, style: 'max-width:420px' },
+        UI.champ({ nom: 'email', label: t('Adresse e-mail'), type: 'email', requis: true }),
+        UI.champ({ nom: 'mot_de_passe', label: t('Mot de passe'), type: 'password', requis: true, aide: premier ? t('8 caractères au moins.') : '' }),
+        premier ? UI.champ({ nom: 'code', label: t('Code d\'installation'), type: 'password', requis: true, aide: t('Défini par le propriétaire du serveur (code_installation / INSTALL_CODE).') }) : null,
+        erreur, h('button', { class: 'btn primaire', type: 'submit' }, premier ? t('Créer le compte administrateur') : t('Se connecter')));
+      form.addEventListener('submit', function (e) {
+        e.preventDefault(); var v = UI.lire(form);
+        store.ouvrirSession(v.email, v.mot_de_passe, premier ? v.code : '').then(function () { lancer(); })
+          .catch(function (er) { erreur.style.display = ''; erreur.textContent = t(er.message); });
+      });
+      elApp.appendChild(h('div', { class: 'carte', style: 'max-width:480px;margin:40px auto' },
+        h('h1', null, premier ? t('Installation') : t('Connexion')),
+        premier ? h('p', { class: 'aide' }, t('Aucun compte n\'existe encore : créez le compte administrateur.')) : null, form));
+      var champ = form.querySelector('input'); if (champ) champ.focus();
+    }
+
+    function lancer() {
+      enMarche = true; appliquerRole();
+      if (!location.hash) location.hash = '#' + o.defaut;
+      rendre();
+      if (store.actif()) store.synchroniser().catch(function () { /* visible dans l'en-tête */ }).then(function () { appliquerRole(); rendre(); });
+    }
+
+    // Pied de page, langue, thème : brique basdepage (copiée de lib sans changement)
+    var versionUrl = cfg.versionUrl === undefined ? 'version.json' : cfg.versionUrl;
+    var bdp = {
+      nom: o.nom, version: o.version, versionLien: '#/nouveautes',
+      copyright: '© 2026 JawlaDev — Tous droits réservés',
+      copyrightLien: { texte: 'JawlaDev', href: 'https://rayanem-dev.github.io/JawlaDev/' },
+      liens: [{ label: 'Aide', href: '#/aide' }],
+      actualiser: function () { store.synchroniser().catch(function () { /* visible dans l'en-tête */ }).then(function () { rendre(); }); },
+      langues: [['fr', 'Français'], ['ar', 'العربية']], langue: 'fr', rtl: ['ar'],
+      surLangue: function (code) { root.I18n.langue(code); if (root.BoutonInstaller) root.BoutonInstaller.maj({ langue: code }); rendre(); },
+      cle: o.cle, t: t
+    };
+    if (versionUrl) bdp.comparer = { urlSite: versionUrl };     // modes local et PHP ; Apps Script : page et serveur sont déployés ensemble
+    root.BasDePage.monter(bdp);
+    root.I18n.langue(document.documentElement.lang === 'ar' ? 'ar' : 'fr');
+    root.BasDePage.maj({ t: t });                                // libellés du pied de page dans la langue lue au démarrage
+
+    store.surChangement(majSync);
+    window.addEventListener('hashchange', rendre);
+
+    if (store.integre()) {
+      store.moi().then(lancer).catch(function (e) {
+        if (e.code === 401) ecranConnexion(e.premier);
+        else { elApp.appendChild(h('div', { class: 'alerte rouge' }, t('Serveur injoignable') + ' : ' + e.message)); }
+      });
+    } else lancer();
+  }
+
+  var NOMS_ROLES = { admin: 'Administrateur', editeur: 'Éditeur', lecteur: 'Lecteur' };
+
+  /** Page « Nouveautés » commune. liste : [[version, [lignes]]] */
+  function pageNouveautes(titre, liste) {
+    return function (ctx) {
+      ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, t('Nouveautés'))));
+      liste.forEach(function (n) {
+        ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, 'v' + n[0]), h('ul', null, n[1].map(function (l) { return h('li', null, t(l)); }))));
+      });
+    };
+  }
+
+  root.Shell = { demarrer: demarrer, pageNouveautes: pageNouveautes, NOMS_ROLES: NOMS_ROLES };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* aide — page d'aide intégrée (bouton « ? »), alimentée par un contenu unique par application (aide-cdc.js, aide-ao.js).
+ * Le même contenu sert à fabriquer le manuel PDF du kit commercial (outils/kit) : une seule source, jamais deux textes à tenir à jour.
+ *
+ * contenu[langue] = { titre, intro, guides: [{ id, titre, resume, roles: ['admin','editeur','lecteur'], serveur?: true,
+ *                     etapes: [{ texte, img?, conseil? }] }], faq: [{ q, a }], contact } */
+(function (root) {
+  'use strict';
+  var h = root.UI.h, t = root.I18n.t;
+
+  var ROLES = [['admin', 'Administrateur'], ['editeur', 'Éditeur'], ['lecteur', 'Lecteur']];
+
+  function guideVisible(g, role, serveur) { return (!g.roles || g.roles.indexOf(role) >= 0) && (!g.serveur || serveur); }
+
+  /** Route '/aide' : ctx.param = identifiant du guide à ouvrir. */
+  function route(contenu, store) {
+    return function (ctx) {
+      var langue = root.I18n.langue(), c = contenu[langue] || contenu.fr, cfg = root.APP_CONFIG || {};
+      var base = cfg.aideImages === undefined ? 'aide/' : cfg.aideImages;
+      var serveur = store ? store.integre() : false;
+      var filtre = { role: '', q: '' }, zone = h('div');
+
+      function etape(e, i) {
+        return h('div', { class: 'etape' }, h('div', { class: 'no' }, i + 1),
+          h('div', null, h('div', null, e.texte), e.conseil ? h('div', { class: 'conseil' }, '💡 ' + e.conseil) : null,
+            e.img && base ? h('img', { src: base + langue + '/' + e.img + '.jpg', alt: e.texte, loading: 'lazy', onerror: function (ev) { ev.target.style.display = 'none'; } }) : null));
+      }
+      function dessiner() {
+        UI.vider(zone);
+        var q = filtre.q.toLowerCase(), n = 0;
+        c.guides.forEach(function (g) {
+          if (filtre.role ? (g.roles || []).indexOf(filtre.role) < 0 : false) return;
+          if (g.serveur && !serveur && !filtre.role && ctx.param !== g.id) return;
+          if (q && JSON.stringify(g).toLowerCase().indexOf(q) < 0) return;
+          n++;
+          zone.appendChild(h('details', { class: 'guide', id: 'guide-' + g.id, open: ctx.param === g.id || !!q || null },
+            h('summary', null, g.titre, ' ', h('span', { class: 'resume' }, g.resume)),
+            h('div', { class: 'corps' }, g.etapes.map(etape))));
+        });
+        if (!n) zone.appendChild(h('div', { class: 'carte vide' }, t('Aucun guide ne correspond.')));
+        var faq = c.faq.filter(function (f) { return !q || (f.q + f.a).toLowerCase().indexOf(q) >= 0; });
+        if (faq.length) {
+          zone.appendChild(h('h2', { style: 'margin-top:22px' }, t('Questions fréquentes')));
+          faq.forEach(function (f) { zone.appendChild(h('details', { class: 'guide' }, h('summary', null, f.q), h('div', { class: 'corps' }, h('p', null, f.a)))); });
+        }
+      }
+      ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, c.titre)));
+      ctx.el.appendChild(h('p', null, c.intro));
+      ctx.el.appendChild(h('div', { class: 'puces' }, [['', t('Tous')]].concat(ROLES.map(function (r) { return [r[0], t(r[1])]; })).map(function (r) {
+        return h('button', { class: filtre.role === r[0] ? 'actif' : '', onclick: function (e) { filtre.role = r[0]; Array.prototype.forEach.call(e.target.parentNode.children, function (b) { b.className = b === e.target ? 'actif' : ''; }); dessiner(); } }, r[1]);
+      })));
+      ctx.el.appendChild(h('div', { class: 'outils' }, h('input', { type: 'search', placeholder: t('Rechercher dans l\'aide…'), 'aria-label': t('Rechercher'), oninput: function (e) { filtre.q = e.target.value; dessiner(); } })));
+      ctx.el.appendChild(zone);
+      ctx.el.appendChild(h('div', { class: 'carte', style: 'margin-top:22px' }, h('h2', null, t('Besoin d\'aide ?')), h('p', null, c.contact)));
+      dessiner();
+      if (ctx.param) { var cible = document.getElementById('guide-' + ctx.param); if (cible) cible.scrollIntoView({ block: 'start' }); }
+    };
+  }
+
+  root.Aide = { route: route, guideVisible: guideVisible, ROLES: ROLES };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* Contenu de l'aide de Prépa Offre (français et arabe). Source unique : page d'aide intégrée ET manuel PDF du kit commercial.
+ * Les images (img) sont des captures nommées <img>.jpg, produites par outils/captures.js dans prepa-offre/aide/<langue>/. */
+(function (root, factory) { if (typeof module === 'object' && module.exports) module.exports = factory(); else root.AIDE_AO = factory(); })(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+  var TOUS = ['admin', 'editeur', 'lecteur'], SAISIE = ['admin', 'editeur'], ADMIN = ['admin'];
+
+  var fr = {
+    titre: 'Aide — Prépa Offre',
+    intro: 'Prépa Offre vous aide à préparer chaque dossier de soumission sans faute (pièces, dates de validité, prix, montant en lettres) et à suivre la situation de toutes vos offres. Choisissez votre profil ci-dessous : seuls les guides qui vous concernent s\'affichent.',
+    guides: [
+      { id: 'demarrer', titre: 'Premiers pas', resume: 'Connexion, langue, thème, démonstration', roles: TOUS, etapes: [
+        { texte: 'Ouvrez l\'application. Si un serveur est utilisé, connectez-vous avec votre adresse e-mail et le mot de passe donné par votre administrateur.', img: 'connexion', conseil: 'Après 5 mots de passe erronés, le compte est bloqué 10 minutes.' },
+        { texte: 'Choisissez la langue (Français ou العربية) et le thème clair ou sombre avec les deux boutons en bas à droite de l\'écran. Votre choix est mémorisé.', img: 'tableau' },
+        { texte: 'Pour essayer sans risque : Réglages → « Charger la démonstration ». Des soumissions fictives apparaissent ; « Tout effacer » les retire.', conseil: 'Ne chargez pas la démonstration sur vos vraies données : elle remplace la liste.' },
+        { texte: 'Le bouton « ? » en haut de l\'écran ouvre cette aide, directement au guide de la page où vous êtes.' }
+      ] },
+      { id: 'creer', titre: 'Créer une soumission', resume: 'Une fiche par appel d\'offres', roles: SAISIE, etapes: [
+        { texte: 'Cliquez sur « + Nouvelle soumission ».', img: 'liste' },
+        { texte: 'Saisissez la référence de l\'appel d\'offres, l\'objet, le maître d\'ouvrage, le type de marché (travaux, fournitures, services, études), la date et l\'heure limites de dépôt et le mode de dépôt.', img: 'infos', conseil: 'La date limite est essentielle : la validité de vos pièces est jugée à cette date.' },
+        { texte: 'Cochez « Caution de soumission exigée » et « Visite des lieux obligatoire » si le cahier des charges les demande : le contrôle les vérifiera.' },
+        { texte: 'Cliquez sur « Enregistrer ». Les onglets Dossier, Prix et Suivi s\'ouvrent à vous.' }
+      ] },
+      { id: 'dossier', titre: 'Préparer le dossier : contrôle « sans faute »', resume: 'Pièces, validité, points bloquants', roles: SAISIE, etapes: [
+        { texte: 'Ouvrez la soumission puis l\'onglet « Dossier ». Les pièces sont classées en familles : candidature, capacité, offre technique, offre financière, forme et dépôt. La liste s\'adapte au type de marché.', img: 'dossier' },
+        { texte: 'Quand une pièce est prête dans votre dossier, cliquez sur « ✓ Prêt ». Si elle ne concerne pas cet appel d\'offres, cliquez sur « Sans objet ».' },
+        { texte: 'Pour les pièces datées (RC, CNAS, extrait de rôles, casier…), saisissez la date de fin de validité ou d\'émission. Prépa Offre vérifie qu\'elles seront encore valables à la date limite de dépôt.', img: 'validite', conseil: 'Le bouton « Lire un PDF… » relève les dates d\'un document scanné : vérifiez toujours avant de valider.' },
+        { texte: 'Le cercle de score montre la préparation du dossier. Les pièces marquées « Bloquant » éliminent l\'offre si elles manquent : levez-les d\'abord.' },
+        { texte: '« Imprimer le rapport de contrôle » produit la liste à garder avec le dossier.' }
+      ] },
+      { id: 'prix', titre: 'Bordereau de prix et montant en lettres', resume: 'Totaux HT / TVA / TTC, contrôle du montant en lettres', roles: SAISIE, etapes: [
+        { texte: 'Onglet « Prix » : saisissez chaque ligne (désignation, unité, quantité, prix unitaire HT). Le total de la ligne et les totaux se calculent seuls.', img: 'prix' },
+        { texte: 'Choisissez le taux de TVA (19 %, 9 % ou 0 %). Les totaux HT, TVA et TTC se mettent à jour.' },
+        { texte: 'Cliquez sur « Générer depuis le total TTC » pour obtenir le montant en lettres, ou saisissez-le : un ✓ confirme qu\'il correspond au total TTC.', img: 'lettres', conseil: 'Un écart entre le montant en lettres et le montant en chiffres est une cause d\'élimination : recopiez le même texte dans votre lettre de soumission.' },
+        { texte: 'Toute ligne incomplète (sans quantité ou sans prix) est signalée dans le contrôle du dossier.' }
+      ] },
+      { id: 'deposer', titre: 'Passer à « Prêt à déposer » puis déposer', resume: 'Le dossier est bloqué tant qu\'il a des points bloquants', roles: SAISIE, etapes: [
+        { texte: 'En haut de la fiche, « Étape suivante » fait avancer le statut : Repéré → En préparation → En contrôle → Prêt à déposer → Déposé → En évaluation.' },
+        { texte: 'Pour passer à « Prêt à déposer » ou « Déposé », le dossier ne doit plus avoir de point bloquant. Sinon une fenêtre les liste.', img: 'bloque' },
+        { texte: 'Corrigez chaque point (pièce prête, date de validité, montant en lettres…) puis recommencez.', conseil: 'Si un point ne concerne pas cet appel d\'offres, marquez la pièce « Sans objet ».' },
+        { texte: 'À « Déposé », la date de dépôt se remplit automatiquement. La soumission quitte la liste des échéances.' }
+      ] },
+      { id: 'suivi', titre: 'Suivre le résultat, le motif et le recours', resume: 'Gagné, perdu, rejeté : apprendre de chaque offre', roles: SAISIE, etapes: [
+        { texte: 'Onglet « Suivi » : choisissez le statut final (Gagné, Perdu, Rejeté, Sans suite).', img: 'suivi' },
+        { texte: 'Renseignez le rang obtenu, le nombre de soumissionnaires et le montant du moins-disant. Pour une offre perdue ou rejetée, choisissez le motif.' },
+        { texte: 'Saisissez la date de publication de l\'attribution provisoire : la fin du délai de recours (10 jours, indicative) s\'affiche et le tableau de bord vous alerte.', img: 'recours', conseil: 'Vérifiez toujours le délai exact dans l\'avis d\'attribution et la réglementation en vigueur.' },
+        { texte: 'Notez dans « Enseignements » ce qu\'il faudra faire différemment : c\'est ce qui fait progresser votre taux de réussite.' }
+      ] },
+      { id: 'tableau', titre: 'Lire le tableau de bord', resume: 'Échéances, taux de réussite, motifs', roles: TOUS, etapes: [
+        { texte: 'Les tuiles donnent les soumissions en cours, les échéances de la semaine et dépassées, le taux de réussite, les montants gagné et en jeu et le délai moyen de préparation.', img: 'tableau' },
+        { texte: 'Le bloc « Échéances de la semaine » montre, pour chaque offre à déposer, le pourcentage de préparation et le nombre de points bloquants : cliquez pour l\'ouvrir.' },
+        { texte: '« Délais de recours en cours » liste les offres perdues ou rejetées dont le délai de recours court encore.' },
+        { texte: 'Les graphiques montrent la situation des soumissions, les motifs de perte ou de rejet, les maîtres d\'ouvrage les plus fréquents et les échéances par mois.' }
+      ] },
+      { id: 'pieces', titre: 'Ma société et pièces supplémentaires', resume: 'Adapter le contrôle à votre activité', roles: ADMIN, etapes: [
+        { texte: 'Réglages → « Ma société » : raison sociale, NIF, registre du commerce. Elle sert à vérifier que les documents lus sont à votre nom.', img: 'pieces' },
+        { texte: '« Pièces supplémentaires à contrôler » : saisissez le libellé, la famille, la validité éventuelle et cochez « Bloquant » si son absence élimine l\'offre, puis « Ajouter ».' },
+        { texte: 'Ces pièces s\'ajoutent à la liste de base pour toutes les soumissions du type concerné.', conseil: 'La liste de base et les durées de validité sont un point de départ : adaptez-les à chaque cahier des charges.' }
+      ] },
+      { id: 'comptes', titre: 'Comptes et rôles', resume: 'Créer des utilisateurs (serveur)', roles: ADMIN, serveur: true, etapes: [
+        { texte: 'Réglages → « Comptes et rôles » : la liste des comptes s\'affiche.', img: 'comptes' },
+        { texte: 'Pour créer un compte : adresse e-mail, nom, rôle et mot de passe provisoire (8 caractères au moins), puis « Créer le compte ».' },
+        { texte: 'Rôles : Administrateur = tout, y compris réglages et comptes ; Éditeur = prépare les dossiers et suit les offres ; Lecteur = consulte seulement (par exemple la direction).' },
+        { texte: 'Changez le rôle dans la liste, réinitialisez un mot de passe ou supprimez un compte. Il doit toujours rester un administrateur.' }
+      ] },
+      { id: 'sauvegarde', titre: 'Sauvegarde et serveur', resume: 'Exporter, importer, synchroniser', roles: ADMIN, etapes: [
+        { texte: 'Réglages → « Sauvegarde » → « Exporter (JSON) » : gardez cette copie en lieu sûr, régulièrement.', img: 'sauvegarde' },
+        { texte: 'Pour restaurer : « Importer » puis choisissez le fichier JSON.' },
+        { texte: 'Sans serveur, les données restent dans ce navigateur. Avec Apps Script ou PHP, elles sont dans votre classeur Google Sheets ou votre base MySQL.' }
+      ] }
+    ],
+    faq: [
+      { q: 'Où sont mes données ?', a: 'Sans serveur : dans ce navigateur seulement. Avec Apps Script : dans votre classeur Google Sheets. Avec PHP : dans la base MySQL de votre hébergeur.' },
+      { q: 'La liste des pièces est-elle officielle ?', a: 'C\'est une base de départ inspirée des marchés publics algériens. Chaque cahier des charges prime : ajoutez ou marquez « Sans objet » selon l\'appel d\'offres.' },
+      { q: 'Pourquoi je ne peux pas passer à « Prêt à déposer » ?', a: 'Le dossier a des points bloquants (pièce manquante ou périmée, montant en lettres différent, bordereau incomplet…). Une fenêtre les liste.' },
+      { q: 'La lecture d\'un PDF est-elle fiable ?', a: 'Elle relève des dates et le nom de la société, mais vous devez toujours vérifier avant de valider.' },
+      { q: 'Comment installer l\'application sur mon téléphone ?', a: 'Utilisez le bouton « Installer » en haut de l\'écran. Sur iPhone : Partager → Sur l\'écran d\'accueil.' }
+    ],
+    contact: 'Support : Rayane M. — 0670779792 — rayanem@gmail.com'
+  };
+
+  var ar = {
+    titre: 'المساعدة — Prépa Offre',
+    intro: 'يساعدكم Prépa Offre على إعداد كل ملف تعهد دون أخطاء (الوثائق، تواريخ الصلاحية، الأسعار، المبلغ بالحروف) ومتابعة وضعية كل عروضكم. اختاروا صفتكم أدناه: لا تظهر إلا الأدلة التي تخصّكم.',
+    guides: [
+      { id: 'demarrer', titre: 'الخطوات الأولى', resume: 'الدخول واللغة والمظهر والتجربة', roles: TOUS, etapes: [
+        { texte: 'افتحوا التطبيق. إذا كان هناك خادم، سجّلوا الدخول بعنوان بريدكم الإلكتروني وكلمة المرور التي سلّمها لكم المسؤول.', img: 'connexion', conseil: 'بعد 5 محاولات خاطئة يُجمَّد الحساب لمدة 10 دقائق.' },
+        { texte: 'اختاروا اللغة (Français أو العربية) والمظهر الفاتح أو الداكن بالزرّين أسفل الشاشة. يُحفظ اختياركم.', img: 'tableau' },
+        { texte: 'للتجربة دون أي خطر: الإعدادات ← « تحميل البيانات التجريبية ». تظهر عروض وهمية، ويزيلها « مسح الكل ».', conseil: 'لا تحمّلوا البيانات التجريبية فوق بياناتكم الحقيقية: فهي تحلّ محلّ القائمة.' },
+        { texte: 'يفتح الزرّ « ? » أعلى الشاشة هذه المساعدة مباشرة عند دليل الصفحة التي أنتم فيها.' }
+      ] },
+      { id: 'creer', titre: 'إنشاء عرض', resume: 'بطاقة لكل طلب عروض', roles: SAISIE, etapes: [
+        { texte: 'اضغطوا على « + عرض جديد ».', img: 'liste' },
+        { texte: 'أدخلوا مرجع طلب العروض والموضوع وصاحب المشروع ونوع الصفقة (أشغال، لوازم، خدمات، دراسات) والأجل والساعة القصوى للإيداع وطريقة الإيداع.', img: 'infos', conseil: 'الأجل الأقصى أساسي: يُحكم على صلاحية وثائقكم بهذا التاريخ.' },
+        { texte: 'ضعوا علامة على « كفالة التعهد مطلوبة » و« زيارة الموقع إلزامية » إن طلبها دفتر الشروط: ستراقبها الأداة.' },
+        { texte: 'اضغطوا على « حفظ ». تُفتح لكم تبويبات الملف والأسعار والمتابعة.' }
+      ] },
+      { id: 'dossier', titre: 'إعداد الملف: مراقبة « دون أخطاء »', resume: 'الوثائق والصلاحية والنقاط المانعة', roles: SAISIE, etapes: [
+        { texte: 'افتحوا العرض ثم تبويب « الملف ». تُصنَّف الوثائق في أصناف: الترشح، القدرات، العرض التقني، العرض المالي، الشكل والإيداع. وتتكيّف القائمة مع نوع الصفقة.', img: 'dossier' },
+        { texte: 'عندما تكون الوثيقة جاهزة في ملفكم، اضغطوا على « ✓ جاهز ». وإن كانت لا تخص طلب العروض هذا، اضغطوا على « لا ينطبق ».' },
+        { texte: 'بالنسبة للوثائق المؤرخة (السجل التجاري، CNAS، مستخرج الجدول، السوابق…) أدخلوا تاريخ نهاية الصلاحية أو تاريخ الإصدار. يتحقق Prépa Offre أنها ستبقى صالحة عند الأجل الأقصى للإيداع.', img: 'validite', conseil: 'يستخرج زرّ « قراءة ملف PDF… » التواريخ من وثيقة ممسوحة: تحقّقوا دائما قبل التأكيد.' },
+        { texte: 'تبيّن دائرة المستوى مدى جاهزية الملف. الوثائق المعلَّمة « مانع » تُقصي العرض إن غابت: ارفعوها أولا.' },
+        { texte: 'يُنتج « طباعة تقرير المراقبة » القائمة التي تُحفظ مع الملف.' }
+      ] },
+      { id: 'prix', titre: 'جدول الأسعار والمبلغ بالحروف', resume: 'المجاميع دون رسم / الرسم / بكل الرسوم، ومراقبة المبلغ بالحروف', roles: SAISIE, etapes: [
+        { texte: 'تبويب « الأسعار »: أدخلوا كل سطر (التعيين، الوحدة، الكمية، السعر الوحدوي دون رسم). يُحسب مجموع السطر والمجاميع تلقائيا.', img: 'prix' },
+        { texte: 'اختاروا نسبة الرسم على القيمة المضافة (19 % أو 9 % أو 0 %). تتحدّث المجاميع.' },
+        { texte: 'اضغطوا على « إنشاء من المجموع بكل الرسوم » للحصول على المبلغ بالحروف، أو أدخلوه بأنفسكم: تؤكد العلامة ✓ أنه مطابق للمجموع بكل الرسوم.', img: 'lettres', conseil: 'الاختلاف بين المبلغ بالحروف والمبلغ بالأرقام سبب للإقصاء: انسخوا النص نفسه في رسالة التعهد.' },
+        { texte: 'يُبلَّغ في مراقبة الملف عن كل سطر ناقص (دون كمية أو دون سعر).' }
+      ] },
+      { id: 'deposer', titre: 'الانتقال إلى « جاهز للإيداع » ثم الإيداع', resume: 'يُحجب الملف ما دامت فيه نقاط مانعة', roles: SAISIE, etapes: [
+        { texte: 'أعلى البطاقة، يقدّم « المرحلة الموالية » الحالة: تم رصده ← قيد التحضير ← قيد المراجعة ← جاهز للإيداع ← مودَع ← قيد التقييم.' },
+        { texte: 'للانتقال إلى « جاهز للإيداع » أو « مودَع »، يجب ألا تبقى في الملف نقطة مانعة. وإلا تسردها نافذة.', img: 'bloque' },
+        { texte: 'صحّحوا كل نقطة (وثيقة جاهزة، تاريخ صلاحية، مبلغ بالحروف…) ثم أعيدوا المحاولة.', conseil: 'إن كانت نقطة لا تخص طلب العروض هذا، علّموا الوثيقة « لا ينطبق ».' },
+        { texte: 'عند « مودَع » يُملأ تاريخ الإيداع تلقائيا. ويغادر العرضُ قائمة الآجال.' }
+      ] },
+      { id: 'suivi', titre: 'متابعة النتيجة والسبب والطعن', resume: 'فائز، خاسر، مرفوض: التعلّم من كل عرض', roles: SAISIE, etapes: [
+        { texte: 'تبويب « المتابعة »: اختاروا الحالة النهائية (فائز، خاسر، مرفوض، دون متابعة).', img: 'suivi' },
+        { texte: 'أدخلوا الرتبة المحصَّلة وعدد المتعهدين ومبلغ الأقل عرضا. وبالنسبة لعرض خاسر أو مرفوض اختاروا السبب.' },
+        { texte: 'أدخلوا تاريخ نشر المنح المؤقت: يظهر تاريخ نهاية أجل الطعن (10 أيام، إرشادي) وتنبّهكم لوحة القيادة.', img: 'recours', conseil: 'تحقّقوا دائما من الأجل الدقيق في إعلان المنح والتنظيم الساري المفعول.' },
+        { texte: 'دوّنوا في « الدروس المستفادة » ما يجب فعله بشكل مختلف: هذا ما يرفع نسبة نجاحكم.' }
+      ] },
+      { id: 'tableau', titre: 'قراءة لوحة القيادة', resume: 'الآجال ونسبة النجاح والأسباب', roles: TOUS, etapes: [
+        { texte: 'تعطي البطاقات العروض الجارية وآجال الأسبوع والمتجاوزة ونسبة النجاح والمبالغ المحصَّلة والمعروضة ومتوسط أجل التحضير.', img: 'tableau' },
+        { texte: 'تُظهر خانة « آجال الأسبوع » لكل عرض للإيداع نسبة التحضير وعدد النقاط المانعة: اضغطوا لفتحه.' },
+        { texte: 'تسرد « آجال الطعن الجارية » العروض الخاسرة أو المرفوضة التي لم ينته أجل الطعن فيها.' },
+        { texte: 'تعرض الرسوم وضعية العروض وأسباب الخسارة أو الرفض وأكثر أصحاب المشاريع تكرارا والآجال حسب الشهر.' }
+      ] },
+      { id: 'pieces', titre: 'مؤسستي ووثائق إضافية', resume: 'تكييف المراقبة مع نشاطكم', roles: ADMIN, etapes: [
+        { texte: 'الإعدادات ← « مؤسستي »: التسمية الاجتماعية، NIF، السجل التجاري. تُستعمل للتحقق من أن الوثائق المقروءة باسمكم.', img: 'pieces' },
+        { texte: '« وثائق إضافية للمراقبة »: أدخلوا العنوان والصنف والصلاحية إن وُجدت وضعوا علامة « مانع » إن كان غيابها يُقصي العرض، ثم « إضافة ».' },
+        { texte: 'تُضاف هذه الوثائق إلى القائمة الأساسية لكل العروض من النوع المعني.', conseil: 'القائمة الأساسية ومدد الصلاحية نقطة انطلاق: كيّفوها مع كل دفتر شروط.' }
+      ] },
+      { id: 'comptes', titre: 'الحسابات والأدوار', resume: 'إنشاء مستخدمين (الخادم)', roles: ADMIN, serveur: true, etapes: [
+        { texte: 'الإعدادات ← « الحسابات والأدوار »: تظهر قائمة الحسابات.', img: 'comptes' },
+        { texte: 'لإنشاء حساب: عنوان البريد الإلكتروني والاسم والدور وكلمة مرور مؤقتة (8 أحرف على الأقل) ثم « إنشاء الحساب ».' },
+        { texte: 'الأدوار: المسؤول = كل شيء بما فيه الإعدادات والحسابات؛ المحرّر = يُعدّ الملفات ويتابع العروض؛ القارئ = يطّلع فقط (مثلا الإدارة).' },
+        { texte: 'غيّروا الدور من القائمة، أو أعيدوا تعيين كلمة مرور، أو احذفوا حسابا. يجب أن يبقى مسؤول واحد على الأقل.' }
+      ] },
+      { id: 'sauvegarde', titre: 'النسخ الاحتياطي والخادم', resume: 'تصدير واستيراد ومزامنة', roles: ADMIN, etapes: [
+        { texte: 'الإعدادات ← « نسخ احتياطي » ← « تصدير (JSON) »: احتفظوا بهذه النسخة في مكان آمن، بانتظام.', img: 'sauvegarde' },
+        { texte: 'للاسترجاع: « استيراد » ثم اختاروا ملف JSON.' },
+        { texte: 'دون خادم تبقى البيانات في هذا المتصفح. ومع Apps Script أو PHP تكون في جدول Google Sheets أو في قاعدة MySQL.' }
+      ] }
+    ],
+    faq: [
+      { q: 'أين توجد بياناتي؟', a: 'دون خادم: في هذا المتصفح فقط. مع Apps Script: في جدول Google Sheets الخاص بكم. مع PHP: في قاعدة MySQL لدى المستضيف.' },
+      { q: 'هل قائمة الوثائق رسمية؟', a: 'هي نقطة انطلاق مستوحاة من الصفقات العمومية الجزائرية. ودفتر الشروط هو المرجع: أضيفوا أو علّموا « لا ينطبق » حسب طلب العروض.' },
+      { q: 'لماذا لا أستطيع الانتقال إلى « جاهز للإيداع »؟', a: 'في الملف نقاط مانعة (وثيقة ناقصة أو منتهية، مبلغ بالحروف مختلف، جدول أسعار ناقص…). تسردها نافذة.' },
+      { q: 'هل قراءة ملف PDF موثوقة؟', a: 'تستخرج التواريخ واسم الشركة، لكن عليكم دائما التحقق قبل التأكيد.' },
+      { q: 'كيف أثبّت التطبيق على هاتفي؟', a: 'استعملوا زرّ « تثبيت » أعلى الشاشة. على iPhone: مشاركة ← إلى الشاشة الرئيسية.' }
+    ],
+    contact: 'الدعم: Rayane M. — 0670779792 — rayanem@gmail.com'
+  };
+
+  return { fr: fr, ar: ar };
+});
+
+</script>
+<script>
+/* Prépa Offre — préparer un dossier de soumission sans faute et suivre ses offres (côté soumissionnaire). */
+(function () {
+  'use strict';
+  var h = UI.h, t = I18n.t, M = Moteur;
+  var VERSION = '1.1.0';
+  var NOM = 'Prépa Offre';                       // nom de travail : une seule ligne à changer
+  var DEMO = /[?&]demo=1/.test(location.search);   // ?demo=1 : démonstration isolée (données fictives, jamais mélangées aux vraies)
+  var store = Store.creer({ prefix: DEMO ? 'ao-demo' : 'ao', tables: ['offres', 'reglages'], config: DEMO ? { mode: 'local' } : window.APP_CONFIG });
+
+  var NOUVEAUTES = [['1.1.0', ['Version Apps Script (comptes et rôles) et version PHP / MySQL.', 'Aide intégrée par profil, avec captures, en français et en arabe.', 'Mode démonstration : ajoutez ?demo=1 à l\'adresse.']], ['1.0.0', ['Première version : fiches de soumission, contrôle « sans faute » du dossier, bordereau de prix avec montant en lettres.', 'Tableau de suivi : échéances, taux de réussite, motifs de rejet, délai de recours.', 'Lecture d\'un PDF pour relever les dates de validité (à vérifier avant enregistrement).', 'Français et arabe, thème clair et sombre.']]];
+
+  var TON = { repere: 'gris', preparation: 'bleu', controle: 'ambre', pret: 'vert', depose: 'bleu', evaluation: 'ambre', gagne: 'vert', perdu: 'rouge', rejete: 'rouge', sanssuite: 'gris', nogo: 'gris' };
+  var SUIVANT = { repere: 'preparation', preparation: 'controle', controle: 'pret', pret: 'depose', depose: 'evaluation' };
+  var TYPES = [['travaux', 'Travaux'], ['fournitures', 'Fournitures'], ['services', 'Services'], ['etudes', 'Études']];
+  var MOTIFS = ['Pièce manquante ou expirée', 'Non-conformité administrative', 'Non-conformité technique', 'Offre financière trop élevée', 'Offre anormalement basse', 'Qualification insuffisante', 'Dépôt hors délai', 'Autre'];
+  var TON_ETAT = { ok: 'vert', na: 'gris', manquant: 'rouge', expire: 'rouge', corriger: 'ambre' };
+  var NOM_ETAT = { ok: 'Prêt', na: 'Sans objet', manquant: 'Manquant', expire: 'Expiré', corriger: 'À corriger' };
+
+  /* ───────── utilitaires ───────── */
+  function offres() { return store.liste('offres'); }
+  function persos() { return store.reglages().pieces || []; }
+  function ctrl(o) { return M.controler(o, persos()); }
+  function nomStatut(id) { var s = M.statut(M.STATUTS_OFFRE, id); return s ? t(s.nom) : id; }
+  function badgeStatut(id) { return UI.badge(nomStatut(id), TON[id] || 'gris'); }
+  function nomType(id) { var x = TYPES.filter(function (y) { return y[0] === id; })[0]; return x ? t(x[1]) : id || ''; }
+  function ouverte(o) { return ['repere', 'preparation', 'controle', 'pret'].indexOf(o.statut) >= 0; }
+  function badgeEcheance(o) {
+    if (!o.dateLimite) return '';
+    var txt = UI.date(o.dateLimite) + (o.heureLimite ? ' ' + o.heureLimite : '');
+    if (!ouverte(o)) return txt;
+    var e = M.echeance(o.dateLimite), mot = e.niveau === 'depasse' ? t('dépassée de {n} j', { n: -e.jours }) : e.jours === 0 ? t('aujourd\'hui') : t('dans {n} j', { n: e.jours });
+    return h('span', null, txt + ' ', UI.badge(mot, e.niveau === 'depasse' || e.niveau === 'urgent' ? 'rouge' : e.niveau === 'proche' ? 'ambre' : 'gris'));
+  }
+  function couleurScore(p) { return p >= 90 ? 'var(--vert)' : p >= 60 ? 'var(--ambre)' : 'var(--rouge)'; }
+  function rond(p) { return h('div', { class: 'rond', style: '--p:' + p + ';--col:' + couleurScore(p), role: 'img', 'aria-label': t('Score de préparation : {p} %', { p: p }) }, h('span', null, p + '%')); }
+  function prochaineRef() { var an = new Date().getFullYear(), n = 0; offres().forEach(function (o) { var m = /^AO\/(\d{4})\/(\d+)$/.exec(o.ref || ''); if (m && +m[1] === an) n = Math.max(n, +m[2]); }); return 'AO/' + an + '/' + ('00' + (n + 1)).slice(-3); }
+  function sauver(o, patch) { return store.sauver('offres', Object.assign({}, o, patch)); }
+
+  /** Un dossier ne passe « Prêt à déposer » / « Déposé » que s'il n'a aucun point bloquant. */
+  function peutPasser(o, statut) {
+    if (statut !== 'pret' && statut !== 'depose') return true;
+    var c = ctrl(o);
+    if (c.pret) return true;
+    UI.modale(t('Dossier non prêt'), h('div', null, h('p', null, t('{n} point(s) bloquant(s) à lever avant de passer à « {s} » :', { n: c.bloquants.length, s: nomStatut(statut) })),
+      h('ul', null, c.bloquants.map(function (p) { return h('li', null, t(p.libelle) + (p.cle ? ' — ' + t(p.cle, p.vars) : ''), ''); }))), [{ label: t('Fermer') }]);
+    return false;
+  }
+  function changerStatut(o, statut) {
+    if (!peutPasser(o, statut)) return false;
+    var patch = { statut: statut, historique: (o.historique || []).concat([{ date: M.aujourdhui(), statut: statut }]) };
+    if (statut === 'depose' && !o.dateDepose) patch.dateDepose = M.aujourdhui();
+    return sauver(o, patch);
+  }
+
+  /* ───────── Tableau de bord ───────── */
+  function pageTableau(ctx) {
+    var lignes = offres(), s = M.statsOffres(lignes);
+    ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, t('Tableau de bord')), h('a', { class: 'btn primaire ecriture', href: '#/offre' }, '+ ' + t('Nouvelle soumission'))));
+    if (!lignes.length) {
+      ctx.el.appendChild(h('div', { class: 'carte vide' }, h('p', null, t('Aucune soumission pour le moment.')), h('a', { class: 'btn primaire ecriture', href: '#/offre' }, t('Créer la première soumission')), ' ',
+        h('button', { class: 'btn admin', onclick: function () { chargerDemo(); ctx.rendre(); } }, t('Charger des données de démonstration'))));
+      return;
+    }
+    ctx.el.appendChild(h('div', { class: 'grille g4', style: 'margin-bottom:16px' },
+      UI.tuile(t('Soumissions en cours'), s.enCours, t('{n} au total', { n: s.total })),
+      UI.tuile(t('Échéances cette semaine'), s.semaine.length, t('à déposer dans les 7 jours'), s.semaine.length ? 'ambre' : ''),
+      UI.tuile(t('Échéances dépassées'), s.depasses.length, t('non déposées'), s.depasses.length ? 'rouge' : ''),
+      UI.tuile(t('Taux de réussite'), s.tauxReussite === null ? '—' : s.tauxReussite + ' %', t('{g} gagnée(s) sur {d} déposée(s)', { g: s.gagnees, d: s.deposees }), s.tauxReussite >= 30 ? 'vert' : ''),
+      UI.tuile(t('Montant gagné'), UI.montant(s.montantGagne), t('HT')),
+      UI.tuile(t('Montant en jeu'), UI.montant(s.montantEnJeu), t('offres déposées ou en évaluation')),
+      UI.tuile(t('Délai moyen de préparation'), s.delaiPreparation === null ? '—' : t('{n} j', { n: s.delaiPreparation }), t('création → dépôt')),
+      UI.tuile(t('Délais de recours ouverts'), s.recours.length, t('à examiner'), s.recours.length ? 'ambre' : '')));
+
+    if (s.depasses.length) ctx.el.appendChild(h('div', { class: 'alerte rouge' }, h('b', null, t('Échéances dépassées : ')), s.depasses.map(function (o) { return o.ref + ' (' + o.objet + ') '; })));
+    if (s.semaine.length) ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Échéances de la semaine')),
+      h('div', { class: 'defile' }, h('table', null, h('tbody', null, s.semaine.map(function (o) {
+        var c = ctrl(o);
+        return h('tr', { class: 'clic', onclick: function () { ctx.aller('/offre', o.id); } }, h('td', null, o.ref), h('td', null, o.objet), h('td', null, o.maitre || ''), h('td', null, badgeEcheance(o)),
+          h('td', null, badgeStatut(o.statut)), h('td', null, UI.badge(t('Préparation {p} %', { p: c.score }), c.pret ? 'vert' : c.score >= 60 ? 'ambre' : 'rouge')), h('td', null, c.bloquants.length ? UI.badge(t('{n} bloquant(s)', { n: c.bloquants.length }), 'rouge') : ''));
+      }))))));
+    if (s.recours.length) ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Délais de recours en cours')),
+      h('p', { class: 'aide' }, t('Date indicative : 10 jours après la publication de l\'attribution provisoire. À vérifier dans l\'avis et la réglementation en vigueur.')),
+      h('div', { class: 'defile' }, h('table', null, h('tbody', null, s.recours.map(function (o) {
+        return h('tr', { class: 'clic', onclick: function () { ctx.aller('/offre', o.id); } }, h('td', null, o.ref), h('td', null, o.objet), h('td', null, badgeStatut(o.statut)), h('td', null, t('Fin du recours : {d}', { d: UI.date(M.finRecours(o.datePubAttribution)) })));
+      }))))));
+
+    var statuts = M.STATUTS_OFFRE.map(function (x) { return { label: t(x.nom), n: s.parStatut[x.id] || 0 }; }).filter(function (x) { return x.n; });
+    var motifs = Object.keys(s.motifs).map(function (k) { return { label: t(k), n: s.motifs[k] }; }).sort(function (a, b) { return b.n - a.n; });
+    var maitres = Object.keys(s.parMaitre).filter(Boolean).map(function (k) { return { label: k, n: s.parMaitre[k] }; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 8);
+    ctx.el.appendChild(h('div', { class: 'grille g2' },
+      h('div', { class: 'carte' }, h('h2', null, t('Situation des soumissions')), UI.barres(statuts)),
+      h('div', { class: 'carte' }, h('h2', null, t('Motifs de perte ou de rejet')), motifs.length ? UI.barres(motifs) : h('p', { class: 'aide' }, t('Aucun motif enregistré. Renseignez-le dans l\'onglet Suivi d\'une offre perdue ou rejetée : c\'est ce qui permet de s\'améliorer.')),
+        h('h2', { style: 'margin-top:16px' }, t('Par maître d\'ouvrage')), UI.barres(maitres)),
+      h('div', { class: 'carte' }, h('h2', null, t('Échéances par mois')), UI.courbeMois(s.parMois))));
+  }
+
+  /* ───────── Liste ───────── */
+  function pageListe(ctx) {
+    var f = { q: '', statut: '', type: '' }, zone = h('div');
+    function filtrees() {
+      var q = f.q.toLowerCase();
+      return offres().filter(function (o) { return (!f.statut || o.statut === f.statut) && (!f.type || o.type === f.type) && (!q || [o.ref, o.objet, o.maitre].join(' ').toLowerCase().indexOf(q) >= 0); })
+        .sort(function (a, b) { return (ouverte(b) - ouverte(a)) || String(a.dateLimite || '9').localeCompare(String(b.dateLimite || '9')); });
+    }
+    function dessiner() {
+      UI.vider(zone); var l = filtrees();
+      if (!l.length) { zone.appendChild(h('div', { class: 'carte vide' }, t('Aucune soumission ne correspond.'))); return; }
+      zone.appendChild(h('div', { class: 'carte defile' }, h('table', null,
+        h('thead', null, h('tr', null, [t('Référence'), t('Objet'), t('Maître d\'ouvrage'), t('Type'), t('Date limite'), t('Statut')].map(function (x) { return h('th', null, x); }), h('th', { class: 'num' }, t('Montant HT')), h('th', null, t('Dossier')))),
+        h('tbody', null, l.map(function (o) {
+          var c = ouverte(o) ? ctrl(o) : null;
+          return h('tr', { class: 'clic', onclick: function () { ctx.aller('/offre', o.id); } }, h('td', null, o.ref), h('td', null, o.objet), h('td', null, o.maitre || ''), h('td', null, nomType(o.type)),
+            h('td', null, badgeEcheance(o)), h('td', null, badgeStatut(o.statut)), h('td', { class: 'num' }, UI.montant(o.montantHT)),
+            h('td', null, c ? UI.badge(c.score + ' %' + (c.bloquants.length ? ' · ' + t('{n} bloquant(s)', { n: c.bloquants.length }) : ''), c.pret ? 'vert' : c.score >= 60 ? 'ambre' : 'rouge') : ''));
+        })))));
+    }
+    ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, t('Soumissions')),
+      h('button', { class: 'btn', onclick: function () {
+        UI.telecharger('soumissions-' + M.aujourdhui() + '.csv', UI.csv([{ label: t('Référence'), cle: 'ref' }, { label: t('Objet'), cle: 'objet' }, { label: t('Maître d\'ouvrage'), cle: 'maitre' }, { label: t('Type'), val: function (o) { return nomType(o.type); } },
+          { label: t('Date limite'), cle: 'dateLimite' }, { label: t('Statut'), val: function (o) { return nomStatut(o.statut); } }, { label: t('Montant HT'), cle: 'montantHT' }, { label: t('Date de dépôt'), cle: 'dateDepose' },
+          { label: t('Rang'), cle: 'rang' }, { label: t('Motif'), cle: 'motifRejet' }, { label: t('Prochaine action'), cle: 'prochaineAction' }], filtrees()), 'text/csv');
+      } }, t('Exporter (CSV)')), h('a', { class: 'btn primaire ecriture', href: '#/offre' }, '+ ' + t('Nouvelle soumission'))));
+    ctx.el.appendChild(h('div', { class: 'outils' },
+      h('input', { type: 'search', placeholder: t('Rechercher…'), 'aria-label': t('Rechercher'), oninput: function (e) { f.q = e.target.value; dessiner(); } }),
+      h('select', { 'aria-label': t('Statut'), onchange: function (e) { f.statut = e.target.value; dessiner(); } }, h('option', { value: '' }, t('Tous les statuts')), M.STATUTS_OFFRE.map(function (s) { return h('option', { value: s.id }, t(s.nom)); })),
+      h('select', { 'aria-label': t('Type'), onchange: function (e) { f.type = e.target.value; dessiner(); } }, h('option', { value: '' }, t('Tous les types')), TYPES.map(function (x) { return h('option', { value: x[0] }, t(x[1])); }))));
+    ctx.el.appendChild(zone); dessiner();
+  }
+
+  /* ───────── Fiche ───────── */
+  function pageOffre(ctx) {
+    var o = ctx.param ? store.get('offres', ctx.param) : null, nouveau = !o, onglet = nouveau ? 'infos' : (sessionStorageGet('onglet') || 'dossier');
+    if (nouveau) o = { ref: prochaineRef(), statut: 'repere', type: 'travaux', tva: 19, dateCreation: M.aujourdhui(), depot: 'papier', lignes: [{ designation: '', unite: '', qte: '', pu: '' }], check: {}, historique: [] };
+    var corps = h('div'), entete = h('div');
+
+    function dessinerEntete() {
+      UI.vider(entete);
+      var c = nouveau ? null : ctrl(o);
+      entete.appendChild(h('div', { class: 'titre-page' }, h('h1', null, nouveau ? t('Nouvelle soumission') : o.ref + ' — ' + o.objet),
+        nouveau ? null : badgeStatut(o.statut), nouveau ? null : h('span', null, badgeEcheance(o)),
+        !nouveau && SUIVANT[o.statut] ? h('button', { class: 'btn ecriture', onclick: function () { var r = changerStatut(o, SUIVANT[o.statut]); if (r) { o = r; UI.toast(t('Passé à : {s}', { s: nomStatut(o.statut) })); dessiner(); } } }, t('Étape suivante') + ' → ' + nomStatut(SUIVANT[o.statut])) : null,
+        h('a', { class: 'btn', href: '#/offres' }, t('Retour'))));
+      if (c && ouverte(o)) entete.appendChild(h('div', { class: 'carte score' }, rond(c.score),
+        h('div', null, h('b', null, c.pret ? t('Aucun point bloquant : le dossier peut être déposé.') : t('{n} point(s) bloquant(s) à lever avant le dépôt.', { n: c.bloquants.length })),
+          h('div', { class: 'aide' }, t('{a} avertissement(s) · {n} point(s) contrôlé(s)', { a: c.avertissements.length, n: c.points.filter(function (p) { return p.etat !== 'na'; }).length })))));
+    }
+    function dessiner() {
+      dessinerEntete();
+      var noms = [['infos', 'Informations'], ['dossier', 'Dossier'], ['prix', 'Prix'], ['suivi', 'Suivi']];
+      UI.vider(corps);
+      corps.appendChild(h('div', { class: 'onglets', role: 'tablist' }, noms.map(function (n) {
+        return h('button', { role: 'tab', class: onglet === n[0] ? 'actif' : '', disabled: nouveau && n[0] !== 'infos', onclick: function () { onglet = n[0]; sessionStorageSet('onglet', onglet); dessiner(); } }, t(n[1]));
+      })));
+      var zone = h('div'); corps.appendChild(zone);
+      ({ infos: ongletInfos, dossier: ongletDossier, prix: ongletPrix, suivi: ongletSuivi })[onglet](zone);
+      if (!store.peutEcrire('offres')) Array.prototype.forEach.call(zone.querySelectorAll('input,select,textarea,button'), function (x) { x.disabled = true; });
+    }
+
+    /* — Informations — */
+    function ongletInfos(zone) {
+      var form = h('form', { class: 'grille gform', novalidate: true });
+      var F = function (nom, label, type, extra) { return UI.champ(Object.assign({ nom: nom, label: t(label), type: type, valeur: o[nom] }, extra || {})); };
+      form.appendChild(F('ref', 'Référence de l\'appel d\'offres', 'text', { requis: true }));
+      form.appendChild(F('objet', 'Objet', 'text', { requis: true, large: true }));
+      form.appendChild(F('maitre', 'Maître d\'ouvrage / service contractant', 'text'));
+      form.appendChild(F('type', 'Type de marché', 'select', { options: TYPES.map(function (x) { return [x[0], t(x[1])]; }) }));
+      form.appendChild(F('dateLimite', 'Date limite de dépôt', 'date', { requis: true }));
+      form.appendChild(F('heureLimite', 'Heure limite', 'time'));
+      form.appendChild(F('depot', 'Mode de dépôt', 'select', { options: [['papier', t('Papier (enveloppes)')], ['electronique', t('Électronique')]] }));
+      form.appendChild(F('lien', 'Lien vers le cahier des charges / l\'avis', 'url', { large: true }));
+      form.appendChild(F('caution', 'Caution de soumission exigée', 'checkbox'));
+      form.appendChild(F('visite', 'Visite des lieux obligatoire', 'checkbox'));
+      form.appendChild(F('notes', 'Notes', 'textarea', { large: true }));
+      function enregistrer() {
+        var v = UI.lire(form);
+        if (!String(v.ref).trim() || !String(v.objet).trim()) { UI.toast(t('La référence et l\'objet sont obligatoires.')); return; }
+        if (offres().some(function (x) { return x.ref === v.ref && x.id !== o.id; })) { UI.toast(t('Cette référence existe déjà.')); return; }
+        var r = sauver(o, v); UI.toast(t('Enregistré.'));
+        if (nouveau) ctx.aller('/offre', r.id); else { o = r; dessiner(); }
+      }
+      zone.appendChild(h('div', { class: 'carte' }, form, h('div', { class: 'outils', style: 'margin-top:14px' },
+        h('button', { class: 'btn primaire ecriture', type: 'button', onclick: enregistrer }, t('Enregistrer')),
+        nouveau ? h('a', { class: 'btn', href: '#/offres' }, t('Annuler')) : h('button', { class: 'btn danger ecriture', type: 'button', onclick: function () { UI.confirmer(t('Supprimer définitivement cette soumission ?'), function () { store.supprimer('offres', o.id); ctx.aller('/offres'); }, t('Supprimer')); } }, t('Supprimer')))));
+    }
+
+    /* — Dossier : check-list et contrôle — */
+    function ongletDossier(zone) {
+      var c = ctrl(o), parFamille = {};
+      c.points.forEach(function (p) { (parFamille[p.famille] = parFamille[p.famille] || []).push(p); });
+      if (!o.dateLimite) zone.appendChild(h('div', { class: 'alerte' }, t('Renseignez la date limite de dépôt (onglet Informations) : la validité des pièces est jugée à cette date.')));
+      zone.appendChild(h('div', { class: 'outils' }, h('button', { class: 'btn', onclick: function () { window.print(); } }, t('Imprimer le rapport de contrôle'))));
+      var ordre = M.FAMILLES.concat(['Contrôles automatiques']);
+      Object.keys(parFamille).sort(function (a, b) { return ordre.indexOf(a) - ordre.indexOf(b); }).forEach(function (fam) {
+        zone.appendChild(h('div', { class: 'famille' }, t(fam)));
+        var carte = h('div', { class: 'carte' }); zone.appendChild(carte);
+        parFamille[fam].forEach(function (p) { carte.appendChild(ligne(p)); });
+      });
+    }
+    function ligne(p) {
+      var auto = p.id.indexOf('a_') === 0, m = M.modelePour(o.type, persos()).filter(function (x) { return x.id === p.id; })[0], cc = (o.check || {})[p.id] || {};
+      function maj(patch) { var ch = Object.assign({}, o.check || {}); ch[p.id] = Object.assign({}, cc, patch); o = sauver(o, { check: ch }); dessiner(); }
+      var droite = null, dates = null;
+      if (!auto) {
+        droite = h('div', { class: 'etat3' },
+          h('button', { class: cc.etat === 'ok' ? 'on-ok' : '', 'aria-pressed': String(cc.etat === 'ok'), onclick: function () { maj({ etat: cc.etat === 'ok' ? '' : 'ok' }); } }, '✓ ' + t('Prêt')),
+          h('button', { class: cc.etat === 'na' ? 'on-na' : '', 'aria-pressed': String(cc.etat === 'na'), onclick: function () { maj({ etat: cc.etat === 'na' ? '' : 'na' }); } }, t('Sans objet')));
+        if (m && m.validite && cc.etat === 'ok') {
+          dates = h('div', { class: 'dates' }, m.validite === 'date'
+            ? h('label', null, t('Valable jusqu\'au'), h('input', { type: 'date', value: cc.valide || '', 'aria-label': t('Fin de validité'), onchange: function (e) { maj({ valide: e.target.value }); } }))
+            : h('label', null, t('Émise le'), h('input', { type: 'date', value: cc.emis || '', 'aria-label': t('Date d\'émission'), onchange: function (e) { maj({ emis: e.target.value }); } })),
+            h('button', { class: 'btn petit', onclick: function () { analyserPdf(m, cc, maj); } }, t('Lire un PDF…')));
+        }
+      }
+      return h('div', { class: 'point' }, UI.badge(t(NOM_ETAT[p.etat] || p.etat), TON_ETAT[p.etat] || 'gris'),
+        h('div', null, h('div', null, t(p.libelle), p.bloquant ? ' ' : '', p.bloquant ? UI.badge(t('Bloquant'), 'rouge') : null), p.cle ? h('div', { class: 'msg' }, t(p.cle, p.vars)) : null, dates), droite);
+    }
+    function analyserPdf(m, cc, maj) {
+      var fic = h('input', { type: 'file', accept: 'application/pdf,image/*', style: 'display:none', onchange: function (e) {
+        var f = e.target.files[0]; if (!f) return;
+        if (!window.AutoDetect) { UI.toast(t('Lecture de PDF indisponible.')); return; }
+        UI.toast(t('Lecture du document…'));
+        AutoDetect.depuisFichier(f).then(function (r) { proposerDates(m, r, maj); }).catch(function (er) { UI.toast(t('Échec : {m}', { m: er.message || String(er) })); });
+      } });
+      fic.click();
+    }
+    function proposerDates(m, r, maj) {
+      var txt = r.texte || '', dates = [], vu = {}, re = /(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/g, x;
+      while ((x = re.exec(txt))) { var iso = x[3] + '-' + ('0' + x[2]).slice(-2) + '-' + ('0' + x[1]).slice(-2); if (!vu[iso] && +x[2] >= 1 && +x[2] <= 12) { vu[iso] = 1; dates.push(iso); } }
+      var societe = (store.reglages().societe || '').trim(), alerte = null;
+      if (societe && r.entreprise && r.entreprise.toLowerCase().indexOf(societe.toLowerCase().slice(0, 6)) < 0) alerte = h('div', { class: 'alerte' }, t('Le document semble établi au nom de « {e} », pas de « {s} ».', { e: r.entreprise, s: societe }));
+      var cle = m.validite === 'date' ? 'valide' : 'emis';
+      var corps = h('div', null, alerte, h('p', null, t('Vérifiez avant d\'enregistrer. Choisissez la date correspondante :')),
+        dates.length ? h('div', { class: 'outils' }, dates.slice(0, 12).map(function (d) { return h('button', { class: 'btn', onclick: function () { var p = {}; p[cle] = d; maj(p); document.querySelectorAll('.fond').forEach(function (n) { n.remove(); }); } }, UI.date(d)); })) : h('p', { class: 'aide' }, t('Aucune date trouvée dans ce document.')),
+        (r.avertissements || []).length ? h('p', { class: 'aide' }, r.avertissements.join(' ')) : null);
+      UI.modale(t('Dates relevées dans le document'), corps, [{ label: t('Fermer') }]);
+    }
+
+    /* — Prix : bordereau, totaux, montant en lettres — */
+    function ongletPrix(zone) {
+      var lignes = (o.lignes && o.lignes.length ? o.lignes : [{}]).map(function (l) { return Object.assign({}, l); });
+      var tot = h('div'), lettres, ecart = h('div', { class: 'aide' });
+      function recalc(sauvegarder) {
+        var tt = M.totaux(lignes, o.tva);
+        UI.vider(tot);
+        tot.appendChild(h('table', null, h('tbody', null,
+          h('tr', null, h('td', null, t('Total HT')), h('td', { class: 'num' }, UI.montant(tt.ht))),
+          h('tr', null, h('td', null, t('TVA ({p} %)', { p: tt.taux })), h('td', { class: 'num' }, UI.montant(tt.tva))),
+          h('tr', null, h('td', null, h('b', null, t('Total TTC'))), h('td', { class: 'num' }, h('b', null, UI.montant(tt.ttc)))))));
+        var ok = lettres && lettres.value && M.memeMontantLettres(lettres.value, M.montantEnLettres(tt.ttc));
+        ecart.textContent = !lettres || !lettres.value ? '' : ok ? '✓ ' + t('Le montant en lettres correspond au total TTC.') : '⚠ ' + t('Le montant en lettres ne correspond pas : {l}', { l: M.montantEnLettres(tt.ttc) });
+        if (sauvegarder) o = sauver(o, { lignes: lignes, montantHT: tt.ht, totalLettres: lettres ? lettres.value : o.totalLettres });
+      }
+      var corpsT = h('tbody');
+      function lignesDom() {
+        UI.vider(corpsT);
+        lignes.forEach(function (l, i) {
+          var total = h('td', { class: 'num' }, UI.nombre(M.arrondi((Number(l.qte) || 0) * (Number(l.pu) || 0))));
+          function champ_(cle, type, w) { return h('input', { type: type, value: l[cle] === undefined ? '' : l[cle], step: type === 'number' ? 'any' : null, style: w ? 'min-width:' + w : null, 'aria-label': cle, onchange: function (e) { l[cle] = type === 'number' ? (e.target.value === '' ? '' : Number(e.target.value)) : e.target.value; total.textContent = UI.nombre(M.arrondi((Number(l.qte) || 0) * (Number(l.pu) || 0))); recalc(true); } }); }
+          corpsT.appendChild(h('tr', null, h('td', null, i + 1), h('td', null, champ_('designation', 'text', '220px')), h('td', null, champ_('unite', 'text', '70px')), h('td', null, champ_('qte', 'number', '90px')), h('td', null, champ_('pu', 'number', '110px')), total,
+            h('td', null, h('button', { class: 'btn petit danger', 'aria-label': t('Retirer la ligne'), onclick: function () { lignes.splice(i, 1); if (!lignes.length) lignes.push({}); lignesDom(); recalc(true); } }, '✕'))));
+        });
+      }
+      lettres = h('input', { value: o.totalLettres || '', placeholder: t('Montant en lettres (total TTC)'), 'aria-label': t('Montant en lettres'), onchange: function () { recalc(true); } });
+      lignesDom();
+      zone.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Bordereau des prix / devis quantitatif')),
+        h('div', { class: 'defile' }, h('table', null, h('thead', null, h('tr', null, ['#', t('Désignation'), t('Unité'), t('Quantité'), t('Prix unitaire HT'), t('Total HT'), ''].map(function (x, i) { return h('th', { class: i >= 3 && i <= 5 ? 'num' : '' }, x); }))), corpsT)),
+        h('div', { class: 'outils', style: 'margin-top:10px' },
+          h('button', { class: 'btn', onclick: function () { lignes.push({}); lignesDom(); } }, '+ ' + t('Ajouter une ligne')),
+          h('label', { class: 'champ', style: 'flex-direction:row;align-items:center;gap:6px' }, h('span', null, t('TVA')),
+            h('select', { style: 'width:auto', onchange: function (e) { o = sauver(o, { tva: Number(e.target.value) }); recalc(true); } }, [19, 9, 0].map(function (v) { return h('option', { value: v, selected: Number(o.tva === undefined ? 19 : o.tva) === v }, v + ' %'); }))))));
+      zone.appendChild(h('div', { class: 'carte' }, tot, h('label', { class: 'champ', style: 'margin-top:12px' }, h('span', null, t('Montant en lettres')), lettres),
+        h('div', { class: 'outils', style: 'margin-top:8px' }, h('button', { class: 'btn', onclick: function () { lettres.value = M.montantEnLettres(M.totaux(lignes, o.tva).ttc); recalc(true); } }, t('Générer depuis le total TTC')), ecart),
+        h('p', { class: 'aide' }, t('Le montant en lettres doit être identique à celui de la lettre de soumission et du bordereau : un écart est une cause d\'élimination.'))));
+      recalc(false);
+    }
+
+    /* — Suivi : statut, résultat, motif, recours — */
+    function ongletSuivi(zone) {
+      var form = h('div', { class: 'grille gform' });
+      var F = function (nom, label, type, extra) { return UI.champ(Object.assign({ nom: nom, label: t(label), type: type, valeur: o[nom] }, extra || {})); };
+      form.appendChild(F('statut', 'Statut', 'select', { options: M.STATUTS_OFFRE.map(function (s) { return [s.id, t(s.nom)]; }) }));
+      form.appendChild(F('dateDepose', 'Date de dépôt', 'date'));
+      form.appendChild(F('datePubAttribution', 'Publication de l\'attribution provisoire', 'date'));
+      form.appendChild(F('rang', 'Rang obtenu', 'number', { min: 1, pas: '1' }));
+      form.appendChild(F('nbSoumissionnaires', 'Nombre de soumissionnaires', 'number', { min: 0, pas: '1' }));
+      form.appendChild(F('montantMoinsDisant', 'Montant du moins-disant (DA)', 'number', { pas: '0.01', min: 0 }));
+      form.appendChild(F('motifRejet', 'Motif de perte / rejet', 'select', { options: [['', '—']].concat(MOTIFS.map(function (x) { return [x, t(x)]; })) }));
+      form.appendChild(F('prochaineAction', 'Prochaine action', 'text', { large: true }));
+      form.appendChild(F('retour', 'Enseignements (ce qu\'il faudra faire différemment)', 'textarea', { large: true }));
+      var fin = M.finRecours(o.datePubAttribution);
+      zone.appendChild(h('div', { class: 'carte' }, form,
+        fin && (o.statut === 'perdu' || o.statut === 'rejete') ? h('div', { class: 'alerte', style: 'margin-top:12px' }, t('Fin du délai de recours (indicatif, 10 jours) : {d}. À vérifier dans l\'avis d\'attribution.', { d: UI.date(fin) })) : null,
+        h('div', { class: 'outils', style: 'margin-top:14px' }, h('button', { class: 'btn primaire', onclick: function () {
+          var v = UI.lire(form), patch = Object.assign({}, v);
+          if (v.statut !== o.statut) { if (!peutPasser(o, v.statut)) return; patch.historique = (o.historique || []).concat([{ date: M.aujourdhui(), statut: v.statut }]); if (v.statut === 'depose' && !v.dateDepose) patch.dateDepose = M.aujourdhui(); }
+          o = sauver(o, patch); UI.toast(t('Enregistré.')); dessiner();
+        } }, t('Enregistrer')))));
+      if ((o.historique || []).length) zone.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Historique')), h('ul', { class: 'hist' }, o.historique.slice().reverse().map(function (x) { return h('li', null, UI.date(x.date) + ' — ', badgeStatut(x.statut)); }))));
+    }
+
+    ctx.el.appendChild(entete); ctx.el.appendChild(corps);
+    dessiner();
+  }
+  function sessionStorageGet(k) { try { return sessionStorage.getItem('ao:' + k); } catch (e) { return ''; } }
+  function sessionStorageSet(k, v) { try { sessionStorage.setItem('ao:' + k, v); } catch (e) { /* ignore */ } }
+
+  /* ───────── Réglages ───────── */
+  function pageReglages(ctx) {
+    var cfg = store.reglages(), pieces = (cfg.pieces || []).slice();
+    var societe = h('div', { class: 'grille gform' }, UI.champ({ nom: 'societe', label: t('Raison sociale'), valeur: cfg.societe }), UI.champ({ nom: 'nif', label: t('NIF'), valeur: cfg.nif }), UI.champ({ nom: 'rc', label: t('N° du registre du commerce'), valeur: cfg.rc }));
+    var liste = h('div');
+    function dessinerPieces() {
+      UI.vider(liste);
+      if (!pieces.length) liste.appendChild(h('p', { class: 'aide' }, t('Aucune pièce supplémentaire.')));
+      pieces.forEach(function (p, i) {
+        liste.appendChild(h('div', { class: 'outils' }, h('b', null, p.libelle), UI.badge(t(p.famille), 'gris'), p.bloquant ? UI.badge(t('Bloquant'), 'rouge') : null,
+          h('button', { class: 'btn petit danger', onclick: function () { pieces.splice(i, 1); store.fixerReglages({ pieces: pieces }); dessinerPieces(); } }, t('Retirer'))));
+      });
+    }
+    dessinerPieces();
+    var lib = h('input', { placeholder: t('Libellé de la pièce'), 'aria-label': t('Libellé') });
+    var fam = h('select', { 'aria-label': t('Famille') }, M.FAMILLES.map(function (x) { return h('option', { value: x }, t(x)); }));
+    var val = h('select', { 'aria-label': t('Validité') }, [['', 'Sans limite de validité'], ['date', 'Date de fin de validité'], ['3', 'Émise depuis moins de 3 mois'], ['6', 'Émise depuis moins de 6 mois']].map(function (x) { return h('option', { value: x[0] }, t(x[1])); }));
+    var bloq = h('input', { type: 'checkbox', id: 'bloq' });
+    ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, t('Réglages'))));
+    ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Ma société')), societe,
+      h('p', { class: 'aide' }, t('Sert à vérifier que les documents lus sont bien à votre nom.')),
+      h('button', { class: 'btn primaire', onclick: function () { store.fixerReglages(UI.lire(societe)); UI.toast(t('Enregistré.')); } }, t('Enregistrer'))));
+    ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Pièces supplémentaires à contrôler')),
+      h('p', { class: 'aide' }, t('Ajoutez les pièces propres à vos appels d\'offres, en plus de la liste de base.')), liste,
+      h('div', { class: 'outils' }, lib, fam, val, h('label', null, bloq, ' ' + t('Bloquant')), h('button', { class: 'btn primaire', onclick: function () {
+        if (!lib.value.trim()) return;
+        var p = { id: 'p' + Date.now().toString(36), famille: fam.value, libelle: lib.value.trim(), bloquant: bloq.checked };
+        if (val.value) p.validite = val.value === 'date' ? 'date' : Number(val.value);
+        pieces.push(p); store.fixerReglages({ pieces: pieces }); lib.value = ''; dessinerPieces();
+      } }, t('Ajouter')))));
+    if (store.integre()) ctx.el.appendChild(UI.blocComptes(store));
+    ctx.el.appendChild(UI.blocConnexion(store, function () { ctx.rendre(); }));
+    ctx.el.appendChild(UI.blocSauvegarde(store, 'prepa-offre', function () { ctx.rendre(); }));
+    ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Données de démonstration')), h('div', { class: 'outils' },
+      h('button', { class: 'btn', onclick: function () { chargerDemo(); UI.toast(t('Données de démonstration chargées.')); ctx.rendre(); } }, t('Charger la démonstration')),
+      h('button', { class: 'btn danger', onclick: function () { UI.confirmer(t('Effacer toutes les soumissions de ce navigateur ?'), function () { store.remplacer('offres', []); ctx.rendre(); }, t('Effacer')); } }, t('Tout effacer')))));
+    var blv = h('div'); ctx.el.appendChild(blv);
+    BlocVersion.monter(blv, { site: VERSION, serveur: store.etat().version || '', ok: store.actif() ? undefined : true, libelles: { ancienne: 'non connecté', alerte: 'Le serveur n\'est pas à la même version : recopiez le dernier Code.gs puis « Nouveau déploiement ».' }, t: t });
+  }
+
+  /* ───────── Démonstration ───────── */
+  function chargerDemo() {
+    var auj = M.aujourdhui(), d = function (n) { return M.ajouterJours(auj, n); };
+    function complet(type, ok, plus) {
+      var ch = {}; M.modelePour(type, []).forEach(function (m) { if (ok.indexOf(m.id) >= 0 || ok === 'tout') ch[m.id] = { etat: 'ok', valide: M.ajouterMois(auj, 8), emis: d(-20) }; });
+      return Object.assign(ch, plus || {});
+    }
+    function ligne(des, u, q, pu) { return { designation: des, unite: u, qte: q, pu: pu }; }
+    function avecPrix(o, lignes) { var tt = M.totaux(lignes, 19); return Object.assign(o, { lignes: lignes, montantHT: tt.ht, totalLettres: M.montantEnLettres(tt.ttc) }); }
+    var L1 = [ligne('Installation de chantier', 'forfait', 1, 850000), ligne('Terrassement en déblai', 'm3', 1200, 640), ligne('Béton armé pour fondations', 'm3', 85, 38000), ligne('Maçonnerie en élévation', 'm2', 640, 4200)];
+    var L2 = [ligne('Ordinateur de bureau', 'unité', 40, 112000), ligne('Écran 24 pouces', 'unité', 40, 28000), ligne('Onduleur 1 kVA', 'unité', 40, 21000)];
+    var L3 = [ligne('Étude topographique', 'forfait', 1, 450000), ligne('Étude géotechnique', 'forfait', 1, 780000)];
+    var tousTrav = M.modelePour('travaux', []).map(function (m) { return m.id; });
+    var offresDemo = [
+      avecPrix({ ref: 'AO/2026/001', objet: 'Construction d\'une école primaire de 6 classes', maitre: 'APC de Béjaïa', type: 'travaux', statut: 'preparation', dateLimite: d(5), heureLimite: '10:00', depot: 'papier', caution: true, visite: true, dateCreation: d(-12),
+        check: complet('travaux', tousTrav.filter(function (x) { return ['bilans', 'moyens_mat', 'planning', 'caution', 'enveloppes', 'mention', 'visite'].indexOf(x) < 0; }), { cnas: { etat: 'ok', valide: d(2) }, rc: { etat: 'ok', emis: d(-130) } }) }, L1),
+      avecPrix({ ref: 'AO/2026/002', objet: 'Fourniture de 40 postes informatiques', maitre: 'Université de Béjaïa', type: 'fournitures', statut: 'pret', dateLimite: d(9), heureLimite: '14:00', depot: 'papier', dateCreation: d(-8),
+        check: complet('fournitures', 'tout') }, L2),
+      { ref: 'AO/2026/003', objet: 'Étude topographique et géotechnique - rocade Est', maitre: 'DTP de Tizi Ouzou', type: 'etudes', statut: 'repere', dateLimite: d(16), depot: 'papier', dateCreation: d(-1), lignes: [{}], check: {} },
+      avecPrix({ ref: 'AO/2026/004', objet: 'Étude de sol - zone industrielle', maitre: 'ANIREF', type: 'etudes', statut: 'evaluation', dateLimite: d(-20), dateDepose: d(-21), depot: 'papier', dateCreation: d(-45), check: complet('etudes', 'tout') }, L3),
+      avecPrix({ ref: 'AO/2025/031', objet: 'Aménagement de la cité administrative', maitre: 'Wilaya de Sétif', type: 'travaux', statut: 'gagne', dateLimite: d(-95), dateDepose: d(-96), dateCreation: d(-130), rang: 1, nbSoumissionnaires: 7, depot: 'papier', check: complet('travaux', 'tout') }, L1),
+      avecPrix({ ref: 'AO/2025/028', objet: 'Réhabilitation de la piscine communale', maitre: 'APC de Bouira', type: 'travaux', statut: 'perdu', dateLimite: d(-60), dateDepose: d(-61), dateCreation: d(-90), datePubAttribution: d(-52), rang: 3, nbSoumissionnaires: 9, motifRejet: 'Offre financière trop élevée', depot: 'papier', check: complet('travaux', 'tout') }, L1),
+      avecPrix({ ref: 'AO/2025/025', objet: 'Fourniture de mobilier de bureau', maitre: 'Direction du commerce de Boumerdès', type: 'fournitures', statut: 'rejete', dateLimite: d(-5), dateDepose: d(-6), dateCreation: d(-30), datePubAttribution: d(-2), motifRejet: 'Pièce manquante ou expirée', depot: 'papier', check: complet('fournitures', 'tout') }, L2)
+    ];
+    store.remplacer('offres', offresDemo.map(function (o, i) { return Object.assign({ id: 'demo' + i, tva: 19, historique: [{ date: o.dateCreation, statut: 'repere' }], maj: new Date().toISOString() }, o); }));
+  }
+
+  /* ───────── Démarrage ───────── */
+  if (DEMO && store.vide()) chargerDemo();
+  Shell.demarrer({
+    nom: NOM, version: VERSION, cle: DEMO ? 'ao-demo' : 'ao', store: store, defaut: '/tableau', demo: DEMO,
+    menu: [['/tableau', 'Tableau de bord'], ['/offres', 'Soumissions'], ['/offre', 'Nouvelle soumission', 'ecriture'], ['/reglages', 'Réglages', 'admin']],
+    aide: { '/tableau': 'tableau', '/offres': 'creer', '/offre': 'dossier', '/reglages': 'pieces' },
+    routes: { '/tableau': pageTableau, '/offres': pageListe, '/offre': pageOffre, '/reglages': pageReglages, '/nouveautes': Shell.pageNouveautes(NOM, NOUVEAUTES), '/aide': Aide.route(window.AIDE_AO, store) }
+  });
+  window.__ao = { store: store, chargerDemo: chargerDemo };
+})();
+
+</script>

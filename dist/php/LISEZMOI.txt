@@ -1,0 +1,16 @@
+Suivi CDC et Prépa Offre — version PHP / MySQL
+============================================
+
+Prérequis : PHP 8.0 ou plus (extensions pdo_mysql et mbstring), MySQL 5.7+ ou MariaDB 10.3+, un hébergement HTTPS.
+
+1. Créez une base MySQL vide (utf8mb4) et un utilisateur ayant tous les droits sur elle (cPanel, phpMyAdmin…).
+2. Envoyez tout le contenu de ce dossier sur votre hébergement (par exemple dans public_html/cahiers/).
+3. Copiez config.sample.php en config.php et renseignez la base (hote, base, utilisateur, mot_de_passe) et code_installation
+   (une longue phrase secrète, utilisée une seule fois pour créer le premier administrateur).
+   Le .htaccess fourni interdit l'accès web à config.php et à core/ (Apache). Avec nginx, interdisez-les dans la configuration.
+4. Ouvrez https://votre-site/cahiers/suivi-cdc/ (ou /prepa-offre/) : l'écran « Installation » apparaît. Saisissez l'e-mail, le mot de passe et
+   le code d'installation : vous êtes administrateur. Les tables sont créées automatiquement (ou importez schema.sql dans phpMyAdmin).
+5. Créez les comptes de vos collaborateurs dans Réglages → Comptes et rôles. Retirez ensuite code_installation de config.php.
+
+Sécurité : HTTPS obligatoire (le cookie de session est « Secure » en HTTPS) ; mots de passe en bcrypt (password_hash) ; blocage 10 minutes après 5 essais ratés ;
+requêtes préparées PDO ; protection CSRF (en-tête X-Requested-With). Sauvegardez régulièrement la base.

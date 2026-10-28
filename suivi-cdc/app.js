@@ -2,11 +2,12 @@
 (function () {
   'use strict';
   var h = UI.h, t = I18n.t, M = Moteur;
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   var NOM = 'Suivi CDC';                         // nom de travail : une seule ligne à changer
-  var store = Store.creer({ prefix: 'cdc', tables: ['cahiers', 'reglages'] });
+  var DEMO = /[?&]demo=1/.test(location.search);   // ?demo=1 : démonstration isolée (données fictives, jamais mélangées aux vraies)
+  var store = Store.creer({ prefix: DEMO ? 'cdc-demo' : 'cdc', tables: ['cahiers', 'reglages'], config: DEMO ? { mode: 'local' } : window.APP_CONFIG });
 
-  var NOUVEAUTES = [['1.0.0', ['Première version : saisie, liste, tableau de bord, colonnes personnalisées, import CSV.', 'Synchronisation avec Google Sheets (facultative).', 'Français et arabe, thème clair et sombre.']]];
+  var NOUVEAUTES = [['1.1.0', ['Version Apps Script (comptes et rôles) et version PHP / MySQL.', 'Aide intégrée par profil, avec captures, en français et en arabe.', 'Mode démonstration : ajoutez ?demo=1 à l\'adresse.']], ['1.0.0', ['Première version : saisie, liste, tableau de bord, colonnes personnalisées, import CSV.', 'Synchronisation avec Google Sheets (facultative).', 'Français et arabe, thème clair et sombre.']]];
 
   var TON = { brouillon: 'gris', redaction: 'gris', validation: 'bleu', publie: 'bleu', questions: 'ambre', offres: 'ambre', analyse: 'ambre', attribue: 'vert', infructueux: 'rouge', annule: 'gris' };
   var SUIVANT = { brouillon: 'redaction', redaction: 'validation', validation: 'publie', publie: 'offres', questions: 'offres', offres: 'analyse', analyse: 'attribue' };
@@ -47,11 +48,11 @@
       var s = M.statsCahiers(lignes);
       ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, t('Tableau de bord')),
         selectResp(resp, function (e) { resp = e.target.value; dessiner(); }),
-        h('a', { class: 'btn primaire', href: '#/saisie' }, '+ ' + t('Nouveau cahier'))));
+        h('a', { class: 'btn primaire ecriture', href: '#/saisie' }, '+ ' + t('Nouveau cahier'))));
       if (!lignes.length) {
         ctx.el.appendChild(h('div', { class: 'carte vide' }, h('p', null, t('Aucun cahier des charges pour le moment.')),
-          h('a', { class: 'btn primaire', href: '#/saisie' }, t('Saisir le premier cahier')), ' ',
-          h('button', { class: 'btn', onclick: function () { chargerDemo(); ctx.rendre(); } }, t('Charger des données de démonstration'))));
+          h('a', { class: 'btn primaire ecriture', href: '#/saisie' }, t('Saisir le premier cahier')), ' ',
+          h('button', { class: 'btn admin', onclick: function () { chargerDemo(); ctx.rendre(); } }, t('Charger des données de démonstration'))));
         return;
       }
       ctx.el.appendChild(h('div', { class: 'grille g4', style: 'margin-bottom:16px' },
@@ -120,7 +121,7 @@
           .concat(colonnes().map(function (c) { return { label: c.nom, val: function (r) { return (r.perso || {})[c.id]; } }; }));
         UI.telecharger('cahiers-' + M.aujourdhui() + '.csv', UI.csv(cols, filtrees()), 'text/csv');
       } }, t('Exporter (CSV)')),
-      h('a', { class: 'btn primaire', href: '#/saisie' }, '+ ' + t('Nouveau cahier'))));
+      h('a', { class: 'btn primaire ecriture', href: '#/saisie' }, '+ ' + t('Nouveau cahier'))));
     ctx.el.appendChild(h('div', { class: 'outils' },
       h('input', { type: 'search', placeholder: t('Rechercher…'), 'aria-label': t('Rechercher'), oninput: function (e) { f.q = e.target.value; dessiner(); } }),
       h('select', { 'aria-label': t('Statut'), onchange: function (e) { f.statut = e.target.value; dessiner(); } }, h('option', { value: '' }, t('Tous les statuts')), M.STATUTS_CDC.map(function (s) { return h('option', { value: s.id }, t(s.nom)); })),
@@ -176,18 +177,19 @@
       UI.toast(t('Enregistré.')); ctx.aller('/cahiers');
     }
     form.addEventListener('submit', enregistrer);
+    if (!store.peutEcrire('cahiers')) Array.prototype.forEach.call(form.querySelectorAll('input,select,textarea'), function (x) { x.disabled = true; });
 
     ctx.el.appendChild(h('div', { class: 'titre-page' }, h('h1', null, ancien ? t('Cahier {ref}', { ref: r.ref }) : t('Nouveau cahier des charges')),
-      ancien && SUIVANT[r.statut] ? h('button', { class: 'btn', type: 'button', onclick: function () {
+      ancien && SUIVANT[r.statut] ? h('button', { class: 'btn ecriture', type: 'button', onclick: function () {
         var s = SUIVANT[r.statut], hist = (r.historique || []).concat([{ date: M.aujourdhui(), statut: s }]);
         var maj = Object.assign({}, r, { statut: s, historique: hist }); if (s === 'publie' && !maj.datePublication) maj.datePublication = M.aujourdhui();
         store.sauver('cahiers', maj); UI.toast(t('Passé à : {s}', { s: nomStatut(s) })); ctx.rendre();
       } }, t('Étape suivante') + ' → ' + nomStatut(SUIVANT[r.statut])) : null));
     ctx.el.appendChild(h('div', { class: 'carte' }, form,
       h('div', { class: 'outils', style: 'margin-top:14px' },
-        h('button', { class: 'btn primaire', type: 'button', onclick: function () { enregistrer(); } }, t('Enregistrer')),
+        h('button', { class: 'btn primaire ecriture', type: 'button', onclick: function () { enregistrer(); } }, t('Enregistrer')),
         h('a', { class: 'btn', href: '#/cahiers' }, t('Annuler')),
-        ancien ? h('button', { class: 'btn danger', type: 'button', onclick: function () { UI.confirmer(t('Supprimer définitivement ce cahier ?'), function () { store.supprimer('cahiers', r.id); ctx.aller('/cahiers'); }, t('Supprimer')); } }, t('Supprimer')) : null)));
+        ancien ? h('button', { class: 'btn danger ecriture', type: 'button', onclick: function () { UI.confirmer(t('Supprimer définitivement ce cahier ?'), function () { store.supprimer('cahiers', r.id); ctx.aller('/cahiers'); }, t('Supprimer')); } }, t('Supprimer')) : null)));
     if (ancien && (r.historique || []).length) ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Historique des statuts')),
       h('ul', { class: 'hist' }, r.historique.slice().reverse().map(function (x) { return h('li', null, UI.date(x.date) + ' — ', badgeStatut(x.statut)); }))));
   }
@@ -229,6 +231,7 @@
       h('p', { class: 'aide' }, t('La première ligne contient les noms de colonnes. Celles qui correspondent aux champs connus sont rangées au bon endroit ; les autres deviennent des colonnes personnalisées.')),
       h('div', { class: 'outils' }, h('button', { class: 'btn', onclick: function () { csvFic.click(); } }, t('Choisir un fichier CSV')), csvFic)));
     ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Mon espace')), h('label', { class: 'champ' }, h('span', null, t('Mon nom (filtre « mes cahiers » par défaut)')), moiSel)));
+    if (store.integre()) ctx.el.appendChild(UI.blocComptes(store));
     ctx.el.appendChild(UI.blocConnexion(store, function () { ctx.rendre(); }));
     ctx.el.appendChild(UI.blocSauvegarde(store, 'suivi-cdc', function () { ctx.rendre(); }));
     ctx.el.appendChild(h('div', { class: 'carte' }, h('h2', null, t('Données de démonstration')),
@@ -321,10 +324,12 @@
   }
 
   /* ───────── Démarrage ───────── */
+  if (DEMO && store.vide()) chargerDemo();
   Shell.demarrer({
-    nom: NOM, version: VERSION, cle: 'cdc', store: store, defaut: '/tableau',
-    menu: [['/tableau', 'Tableau de bord'], ['/cahiers', 'Cahiers'], ['/saisie', 'Saisie'], ['/reglages', 'Réglages']],
-    routes: { '/tableau': pageTableau, '/cahiers': pageListe, '/saisie': pageSaisie, '/reglages': pageReglages, '/nouveautes': Shell.pageNouveautes(NOM, NOUVEAUTES) }
+    nom: NOM, version: VERSION, cle: DEMO ? 'cdc-demo' : 'cdc', store: store, defaut: '/tableau', demo: DEMO,
+    menu: [['/tableau', 'Tableau de bord'], ['/cahiers', 'Cahiers'], ['/saisie', 'Saisie', 'ecriture'], ['/reglages', 'Réglages', 'admin']],
+    aide: { '/tableau': 'tableau', '/cahiers': 'retrouver', '/saisie': 'saisir', '/reglages': 'colonnes' },
+    routes: { '/tableau': pageTableau, '/cahiers': pageListe, '/saisie': pageSaisie, '/reglages': pageReglages, '/nouveautes': Shell.pageNouveautes(NOM, NOUVEAUTES), '/aide': Aide.route(window.AIDE_CDC, store) }
   });
   window.__cdc = { store: store, importerCsv: importerCsv, chargerDemo: chargerDemo };
 })();

@@ -1,0 +1,15 @@
+Prépa Offre — version Apps Script
+============================================
+
+1. Créez un classeur Google Sheets (il contiendra les données), puis Extensions → Apps Script.
+2. Créez dans l'éditeur les fichiers : Code.gs (script), Index.html, Style.html et Scripts.html (HTML), et collez le contenu des fichiers du même nom.
+   Affichez le manifeste (Paramètres du projet → « Afficher le fichier appsscript.json ») et collez appsscript.json.
+   Variante : avec clasp, « clasp push » depuis ce dossier.
+3. Paramètres du projet → Propriétés du script : ajoutez INSTALL_CODE = une longue phrase secrète (elle sert une seule fois, à créer le premier administrateur).
+4. Déployer → Nouveau déploiement → Application web : exécuter en tant que « Moi », accès « Tout le monde ». Copiez l'adresse /exec.
+5. Ouvrez l'adresse : l'écran « Installation » demande l'adresse e-mail, le mot de passe et le code INSTALL_CODE. Vous êtes administrateur ;
+   créez ensuite les comptes dans Réglages → Comptes et rôles.
+6. Après chaque modification du code : Déployer → Gérer les déploiements → modifier → Nouvelle version.
+
+Les données sont des feuilles du classeur (offres, reglages, utilisateurs). Ne modifiez pas la feuille « utilisateurs » à la main.
+Limite : les mots de passe sont conservés sous forme d'empreinte SHA-256 salée (Apps Script n'offre pas bcrypt). Pour un usage sensible, préférez la version PHP.

@@ -108,6 +108,8 @@
 
   /* ── Blocs de Réglages communs ── */
   function blocConnexion(store, apres) {
+    if (store.integre()) return h('div', { class: 'carte' }, h('h2', null, t('Serveur et synchronisation')), h('p', null, store.mode() === 'gas' ? t('Cette application est servie par Apps Script : les données sont dans votre classeur Google Sheets.') : t('Cette application est servie par PHP : les données sont dans la base MySQL du serveur.')),
+      h('div', { class: 'outils' }, h('button', { class: 'btn', onclick: function () { store.synchroniser().then(function () { toast(t('Synchronisé')); if (apres) apres(); }).catch(function (e) { toast(message(e)); }); } }, t('Relire les données depuis le serveur'))));
     var c = store.connexion(), etat = h('div', { class: 'aide' });
     var zone = h('div', { class: 'grille gform' },
       champ({ nom: 'url', label: t('Adresse du serveur (Apps Script, …/exec)'), valeur: c.url, large: true, aide: t('Laisser vide pour travailler uniquement dans ce navigateur (mode démo).') }),
@@ -133,6 +135,52 @@
         h('button', { class: 'btn', onclick: function () { f.click(); } }, t('Importer')), f));
   }
 
+
+  /* ── Comptes (modes serveur) ── */
+  var ROLES = [['admin', 'Administrateur'], ['editeur', 'Éditeur'], ['lecteur', 'Lecteur']];
+  function message(e) { return t(e && e.message ? e.message : String(e)); }
+
+  function modaleMotDePasse(store) {
+    var f = h('div', { class: 'grille' }, champ({ nom: 'ancien', label: t('Mot de passe actuel'), type: 'password' }), champ({ nom: 'nouveau', label: t('Nouveau mot de passe'), type: 'password', aide: t('8 caractères au moins.') }));
+    modale(t('Changer mon mot de passe'), f, [{ label: t('Annuler') }, { label: t('Enregistrer'), classe: 'primaire', action: function () {
+      var v = lire(f); store.changerMotDePasse(v.ancien, v.nouveau).then(function () { toast(t('Mot de passe modifié.')); }).catch(function (e) { toast(message(e)); });
+    } }]);
+  }
+
+  /** Gestion des comptes : réservée à l'administrateur, uniquement avec un serveur (Apps Script ou PHP). */
+  function blocComptes(store) {
+    var zone = h('div'), carte = h('div', { class: 'carte' }, h('h2', null, t('Comptes et rôles')),
+      h('p', { class: 'aide' }, t('Administrateur : tout. Éditeur : saisit et modifie les données. Lecteur : consulte seulement.')), zone);
+    function dessiner() {
+      store.utilisateurs().then(function (liste) {
+        vider(zone);
+        zone.appendChild(h('div', { class: 'defile' }, h('table', null,
+          h('thead', null, h('tr', null, [t('Adresse e-mail'), t('Nom'), t('Rôle'), t('Dernière connexion'), ''].map(function (x) { return h('th', null, x); }))),
+          h('tbody', null, liste.map(function (u) {
+            return h('tr', null, h('td', null, u.email), h('td', null, u.nom || ''),
+              h('td', null, h('select', { 'aria-label': t('Rôle'), onchange: function (e) { store.sauverUtilisateur({ email: u.email, nom: u.nom, role: e.target.value }).then(function () { toast(t('Enregistré.')); }).catch(function (er) { toast(message(er)); dessiner(); }); } },
+                ROLES.map(function (r) { return h('option', { value: r[0], selected: r[0] === u.role }, t(r[1])); }))),
+              h('td', null, u.derniere ? String(u.derniere).replace('T', ' ').slice(0, 16) : '—'),
+              h('td', null, h('button', { class: 'btn petit', onclick: function () {
+                var f = h('div', null, champ({ nom: 'mot_de_passe', label: t('Nouveau mot de passe'), type: 'password', aide: t('8 caractères au moins.') }));
+                modale(t('Nouveau mot de passe pour {e}', { e: u.email }), f, [{ label: t('Annuler') }, { label: t('Enregistrer'), classe: 'primaire', action: function () {
+                  store.sauverUtilisateur({ email: u.email, nom: u.nom, role: u.role, mot_de_passe: lire(f).mot_de_passe }).then(function () { toast(t('Mot de passe modifié.')); }).catch(function (er) { toast(message(er)); }); } }]);
+              } }, t('Mot de passe')), ' ', h('button', { class: 'btn petit danger', onclick: function () {
+                confirmer(t('Supprimer le compte {e} ?', { e: u.email }), function () { store.supprimerUtilisateur(u.email).then(dessiner).catch(function (er) { toast(message(er)); }); }, t('Supprimer'));
+              } }, t('Supprimer'))));
+          })))));
+        var f = h('div', { class: 'grille gform', style: 'margin-top:12px' }, champ({ nom: 'email', label: t('Adresse e-mail'), type: 'email' }), champ({ nom: 'nom', label: t('Nom'), type: 'text' }),
+          champ({ nom: 'role', label: t('Rôle'), type: 'select', valeur: 'editeur', options: ROLES.map(function (r) { return [r[0], t(r[1])]; }) }), champ({ nom: 'mot_de_passe', label: t('Mot de passe provisoire'), type: 'password', aide: t('8 caractères au moins.') }));
+        zone.appendChild(f);
+        zone.appendChild(h('div', { class: 'outils', style: 'margin-top:10px' }, h('button', { class: 'btn primaire', onclick: function () {
+          store.sauverUtilisateur(lire(f)).then(function () { toast(t('Compte créé.')); dessiner(); }).catch(function (er) { toast(message(er)); });
+        } }, t('Créer le compte'))));
+      }).catch(function (er) { vider(zone); zone.appendChild(h('div', { class: 'alerte rouge' }, message(er))); });
+    }
+    dessiner();
+    return carte;
+  }
+
   root.UI = { h: h, vider: vider, date: date, montant: montant, nombre: nombre, badge: badge, tuile: tuile, barres: barres, courbeMois: courbeMois, champ: champ, lire: lire,
-    modale: modale, confirmer: confirmer, toast: toast, telecharger: telecharger, csv: csv, lireTexte: lireTexte, blocConnexion: blocConnexion, blocSauvegarde: blocSauvegarde };
+    modale: modale, confirmer: confirmer, toast: toast, telecharger: telecharger, csv: csv, lireTexte: lireTexte, blocConnexion: blocConnexion, blocSauvegarde: blocSauvegarde, blocComptes: blocComptes, modaleMotDePasse: modaleMotDePasse, message: message };
 })(typeof self !== 'undefined' ? self : this);
